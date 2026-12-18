@@ -7,7 +7,9 @@ import './FindTeamsView.css';
 export default function FindTeamsView({
   teams,
   joinedTeamIds,
+  applicantCountsByTeam = {},
   onToggleJoin,
+  onReviewApplicants,
   onOpenCreateTeam,
   onBackHome,
 }) {
@@ -168,6 +170,21 @@ export default function FindTeamsView({
                     </div>
                   </div>
 
+                  {(team.acceptsBeginners || team.requiresMentorship) && (
+                    <div className="team-badges">
+                      {team.acceptsBeginners && (
+                        <span className="team-policy-pill">
+                          Beginner-Friendly
+                        </span>
+                      )}
+                      {team.requiresMentorship && (
+                        <span className="team-policy-pill is-mentor">
+                          Mentorship Pairing
+                        </span>
+                      )}
+                    </div>
+                  )}
+
                   <div className="team-card-footer">
                     <span className="team-capacity">
                       Led by {team.lead} ·{' '}
@@ -175,29 +192,40 @@ export default function FindTeamsView({
                         ? 'Full (0 spots left)'
                         : `${spotsLeft} ${spotsLeft === 1 ? 'spot' : 'spots'} left`}
                     </span>
-                    <button
-                      type="button"
-                      disabled={isFull && !hasJoined}
-                      className={`btn btn-sm ${
-                        hasJoined
-                          ? 'btn-joined'
-                          : isFull
-                            ? 'btn-full'
-                            : 'btn-primary'
-                      }`}
-                      onClick={() => onToggleJoin(team)}
-                    >
-                      {hasJoined ? (
-                        <>
-                          <CheckCircleIcon size={15} />
-                          <span>Request Sent</span>
-                        </>
-                      ) : isFull ? (
-                        'Team Full'
-                      ) : (
-                        'Request to Join'
+                    <div className="team-card-actions">
+                      {onReviewApplicants && (
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => onReviewApplicants(team.id)}
+                        >
+                          Review Applicants ({applicantCountsByTeam[team.id] ?? 0})
+                        </button>
                       )}
-                    </button>
+                      <button
+                        type="button"
+                        disabled={isFull && !hasJoined}
+                        className={`btn btn-sm ${
+                          hasJoined
+                            ? 'btn-joined'
+                            : isFull
+                              ? 'btn-full'
+                              : 'btn-primary'
+                        }`}
+                        onClick={() => onToggleJoin(team)}
+                      >
+                        {hasJoined ? (
+                          <>
+                            <CheckCircleIcon size={15} />
+                            <span>Request Sent</span>
+                          </>
+                        ) : isFull ? (
+                          'Team Full'
+                        ) : (
+                          'Request to Join'
+                        )}
+                      </button>
+                    </div>
                   </div>
                 </article>
               );

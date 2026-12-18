@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ROLE_OPTIONS, SKILL_SUGGESTIONS } from '../data/mockData';
+import {
+  ROLE_OPTIONS,
+  SKILL_SUGGESTIONS,
+  TIMEZONE_OPTIONS,
+  WORK_MODES,
+} from '../data/mockData';
 import {
   MAX_TEAM_SIZE,
   MIN_TEAM_SIZE,
@@ -17,6 +22,10 @@ export default function CreateTeamModal({ onClose, onCreateTeam, currentUser }) 
   const [maxMembers, setMaxMembers] = useState(MAX_TEAM_SIZE);
   const [neededRoles, setNeededRoles] = useState(['Frontend']);
   const [selectedSkills, setSelectedSkills] = useState(['React', 'Node.js']);
+  const [acceptsBeginners, setAcceptsBeginners] = useState(true);
+  const [requiresMentorship, setRequiresMentorship] = useState(false);
+  const [preferredMode, setPreferredMode] = useState('Hybrid');
+  const [preferredTimezone, setPreferredTimezone] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -57,6 +66,7 @@ export default function CreateTeamModal({ onClose, onCreateTeam, currentUser }) 
       return;
     }
 
+    const leadName = currentUser ? currentUser.name : 'You (Team Lead)';
     const createdTeam = normalizeTeam({
       id: `team-${Date.now()}`,
       name: teamName.trim(),
@@ -67,7 +77,23 @@ export default function CreateTeamModal({ onClose, onCreateTeam, currentUser }) 
       neededRoles,
       skills: selectedSkills.length > 0 ? selectedSkills : ['React'],
       matchScore: 95,
-      lead: currentUser ? currentUser.name : 'You (Team Lead)',
+      lead: leadName,
+      acceptsBeginners,
+      requiresMentorship,
+      preferredMode,
+      preferredTimezone,
+      members: [
+        {
+          id: `lead-${Date.now()}`,
+          name: leadName,
+          role: currentUser?.role || 'Team Lead',
+          experienceLevel: currentUser?.experienceLevel || 'Intermediate',
+          skills:
+            currentUser?.skills?.length > 0
+              ? currentUser.skills
+              : selectedSkills,
+        },
+      ],
     });
 
     onCreateTeam(createdTeam);
@@ -210,6 +236,71 @@ export default function CreateTeamModal({ onClose, onCreateTeam, currentUser }) 
                   {skill}
                 </button>
               ))}
+            </div>
+          </div>
+
+          <div className="form-toggle-grid">
+            <label className="form-checkbox-card">
+              <input
+                type="checkbox"
+                checked={acceptsBeginners}
+                onChange={(e) => setAcceptsBeginners(e.target.checked)}
+              />
+              <div>
+                <strong>Accept beginners</strong>
+                <span>Fairly rank motivated beginners &amp; show growth notes.</span>
+              </div>
+            </label>
+
+            <label className="form-checkbox-card">
+              <input
+                type="checkbox"
+                checked={requiresMentorship}
+                onChange={(e) => setRequiresMentorship(e.target.checked)}
+              />
+              <div>
+                <strong>Require mentorship pairing</strong>
+                <span>Ensure at least one experienced member can mentor.</span>
+              </div>
+            </label>
+          </div>
+
+          <div className="form-row-2">
+            <div className="form-field">
+              <label className="form-label" htmlFor="team-mode-select">
+                Preferred Mode (optional)
+              </label>
+              <select
+                id="team-mode-select"
+                className="form-select"
+                value={preferredMode}
+                onChange={(e) => setPreferredMode(e.target.value)}
+              >
+                {WORK_MODES.map((mode) => (
+                  <option key={mode} value={mode}>
+                    {mode}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="form-field">
+              <label className="form-label" htmlFor="team-tz-select">
+                Preferred Timezone (optional)
+              </label>
+              <select
+                id="team-tz-select"
+                className="form-select"
+                value={preferredTimezone}
+                onChange={(e) => setPreferredTimezone(e.target.value)}
+              >
+                <option value="">Any timezone</option>
+                {TIMEZONE_OPTIONS.map((tz) => (
+                  <option key={tz} value={tz}>
+                    {tz}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 

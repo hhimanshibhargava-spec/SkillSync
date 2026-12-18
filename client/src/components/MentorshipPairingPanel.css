@@ -1,0 +1,168 @@
+.mentorship-panel {
+  background-color: #ffffff;
+  border: 1px solid var(--ice-200);
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+.mentorship-panel.is-warning {
+  border-color: #fcd34d;
+  background-color: #fffdf5;
+}
+
+.mentorship-panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.mentorship-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.mentorship-icon-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background-color: var(--ice-50);
+  border: 1px solid var(--ice-200);
+  color: var(--steel-700);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mentorship-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--navy-900);
+  margin-bottom: 3px;
+}
+
+.mentorship-summary {
+  font-size: 0.87rem;
+  color: var(--navy-600);
+}
+
+.mentorship-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mentorship-status-pill.is-met {
+  background-color: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+.mentorship-status-pill.is-needed {
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+.mentorship-pairings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+}
+
+.pairing-card {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pairing-flow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.pairing-person {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pairing-role-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--navy-500);
+}
+
+.pairing-person-name {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--navy-900);
+}
+
+.pairing-meta {
+  font-weight: 500;
+  color: var(--navy-600);
+  font-size: 0.8rem;
+}
+
+.pairing-unassigned {
+  color: #b45309;
+}
+
+.pairing-arrow {
+  color: var(--steel-500);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.mentor-brief {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.81rem;
+  line-height: 1.5;
+  color: var(--navy-700);
+}
+
+.mentorship-empty-note {
+  font-size: 0.86rem;
+  color: var(--navy-600);
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .mentorship-panel-header {
+    flex-direction: column;
+  }
+
+  .pairing-flow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .pairing-arrow {
+    transform: rotate(90deg);
+  }
+}

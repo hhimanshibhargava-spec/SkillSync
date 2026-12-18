@@ -9,6 +9,7 @@ export default function Navbar({
   onOpenAuth,
   currentUser,
   onLogout,
+  pendingApplicantsCount = 0,
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -56,6 +57,18 @@ export default function Navbar({
             onClick={() => handleNavClick('find-teams')}
           >
             Find Teams
+          </button>
+          <button
+            type="button"
+            className={`nav-link ${activeView === 'team-dashboard' ? 'is-active' : ''}`}
+            onClick={() => handleNavClick('team-dashboard')}
+          >
+            <span>Applicants</span>
+            {pendingApplicantsCount > 0 && (
+              <span className="nav-count-badge" aria-label={`${pendingApplicantsCount} pending applicants`}>
+                {pendingApplicantsCount}
+              </span>
+            )}
           </button>
           <button
             type="button"
@@ -122,6 +135,13 @@ export default function Navbar({
               onClick={() => handleNavClick('find-teams')}
             >
               Find Teams
+            </button>
+            <button
+              type="button"
+              className={`mobile-nav-link ${activeView === 'team-dashboard' ? 'is-active' : ''}`}
+              onClick={() => handleNavClick('team-dashboard')}
+            >
+              Applicants{pendingApplicantsCount > 0 ? ` (${pendingApplicantsCount})` : ''}
             </button>
             <button
               type="button"

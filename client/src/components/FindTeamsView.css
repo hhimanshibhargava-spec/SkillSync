@@ -222,6 +222,22 @@
   border-radius: 6px;
 }
 
+.team-policy-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #0369a1;
+  background-color: #e0f2fe;
+  border: 1px solid #bae6fd;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+}
+
+.team-policy-pill.is-mentor {
+  color: #047857;
+  background-color: #ecfdf5;
+  border-color: #a7f3d0;
+}
+
 .team-card-footer {
   margin-top: auto;
   padding-top: 14px;
@@ -229,7 +245,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
+}
+
+.team-card-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .team-capacity {

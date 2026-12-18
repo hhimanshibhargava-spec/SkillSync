@@ -49,6 +49,14 @@ export function normalizeTeam(rawTeam) {
     skills: Array.isArray(rawTeam.skills) ? rawTeam.skills : [],
     matchScore: Number(rawTeam.matchScore ?? rawTeam.match_score ?? 95),
     lead: rawTeam.lead ?? rawTeam.lead_name ?? 'Team Lead',
+    acceptsBeginners:
+      rawTeam.acceptsBeginners ?? rawTeam.accepts_beginners ?? true,
+    requiresMentorship:
+      rawTeam.requiresMentorship ?? rawTeam.requires_mentorship ?? false,
+    preferredMode: rawTeam.preferredMode ?? rawTeam.preferred_mode ?? 'Hybrid',
+    preferredTimezone:
+      rawTeam.preferredTimezone ?? rawTeam.preferred_timezone ?? '',
+    members: Array.isArray(rawTeam.members) ? rawTeam.members : [],
   };
 }
 

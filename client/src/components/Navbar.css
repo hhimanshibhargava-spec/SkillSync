@@ -45,6 +45,9 @@
 }
 
 .nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: transparent;
   border: none;
   padding: 8px 14px;
@@ -54,6 +57,17 @@
   color: var(--navy-600);
   cursor: pointer;
   transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.nav-count-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--steel-700);
+  background-color: var(--ice-100);
+  border: 1px solid var(--ice-200);
+  padding: 3px 6px;
+  border-radius: var(--radius-full);
 }
 
 .nav-link:hover {

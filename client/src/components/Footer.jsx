@@ -38,6 +38,13 @@ export default function Footer({ onNavigate, onOpenCreateTeam, onOpenAuth }) {
           <button
             type="button"
             className="footer-link"
+            onClick={() => onNavigate('team-dashboard')}
+          >
+            Team Dashboard
+          </button>
+          <button
+            type="button"
+            className="footer-link"
             onClick={onOpenCreateTeam}
           >
             Create Team
