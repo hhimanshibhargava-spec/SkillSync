@@ -1,8 +1,19 @@
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App.jsx';
 import { supabase } from './lib/supabaseClient';
-supabase.auth.getSession().then(({ data, error }) => {
+import './index.css';
+
+supabase.auth.getSession().then(({ error }) => {
   if (error) {
-    console.error('Connection error:', error.message);
+    console.error('Supabase connection error:', error.message);
   } else {
     console.log('Supabase connected successfully!');
   }
 });
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
