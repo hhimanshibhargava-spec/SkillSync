@@ -75,10 +75,23 @@ function App() {
   const handleToggleJoin = (team) => {
     const alreadyJoined = joinedTeamIds.includes(team.id);
     if (alreadyJoined) {
+      const appId = `user-app-${team.id}`;
+      const existingApp = applications.find((app) => app.id === appId);
       setJoinedTeamIds((prev) => prev.filter((id) => id !== team.id));
-      setApplications((prev) =>
-        prev.filter((app) => app.id !== `user-app-${team.id}`)
-      );
+      setApplications((prev) => prev.filter((app) => app.id !== appId));
+      if (existingApp?.status === 'accepted') {
+        setTeams((prev) =>
+          prev.map((item) =>
+            item.id === team.id
+              ? normalizeTeam({
+                  ...item,
+                  membersCount: Math.max(1, item.membersCount - 1),
+                  members: item.members.filter((m) => m.id !== appId),
+                })
+              : item
+          )
+        );
+      }
       setToastMessage(`Cancelled join request for ${team.name}.`);
       return;
     }

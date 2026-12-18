@@ -47,6 +47,11 @@ export function normalizeTeam(rawTeam) {
         ? rawTeam.needed_roles
         : [],
     skills: Array.isArray(rawTeam.skills) ? rawTeam.skills : [],
+    sponsorTools: Array.isArray(rawTeam.sponsorTools)
+      ? rawTeam.sponsorTools
+      : Array.isArray(rawTeam.sponsor_tools)
+        ? rawTeam.sponsor_tools
+        : [],
     matchScore: Number(rawTeam.matchScore ?? rawTeam.match_score ?? 95),
     lead: rawTeam.lead ?? rawTeam.lead_name ?? 'Team Lead',
     acceptsBeginners:
@@ -99,6 +104,13 @@ export function toSupabaseTeamPayload(team, createdBy = null) {
     skills: team.skills ?? [],
     match_score: team.matchScore ?? team.match_score ?? 95,
     lead_name: team.lead ?? team.lead_name ?? 'Team Lead',
+    accepts_beginners:
+      team.acceptsBeginners ?? team.accepts_beginners ?? true,
+    requires_mentorship:
+      team.requiresMentorship ?? team.requires_mentorship ?? false,
+    preferred_mode: team.preferredMode ?? team.preferred_mode ?? 'Hybrid',
+    preferred_timezone:
+      team.preferredTimezone ?? team.preferred_timezone ?? '',
     ...(createdBy ? { created_by: createdBy } : {}),
   };
 }

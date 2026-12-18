@@ -103,9 +103,27 @@ export function resolveApplicantGitHubEvidence(applicant) {
   }
 
   if (stored) {
+    if (isFresh(stored)) {
+      return {
+        ...setCachedGitHubEvidence(username, stored),
+        cacheHit: 'seeded',
+      };
+    }
+
+    // Reuse older stored evidence (stale-while-revalidate) rather than
+    // silently dropping previously verified repos to "Claimed only".
     return {
-      ...setCachedGitHubEvidence(username, stored),
-      cacheHit: 'seeded',
+      username: stored.username ?? normalizeUsername(username),
+      profileUrl:
+        stored.profileUrl ??
+        `https://github.com/${normalizeUsername(username)}`,
+      repos: Array.isArray(stored.repos) ? stored.repos : [],
+      languages: Array.isArray(stored.languages) ? stored.languages : [],
+      totalCommits:
+        typeof stored.totalCommits === 'number' ? stored.totalCommits : null,
+      fetchedAt: stored.fetchedAt ?? null,
+      isStale: true,
+      cacheHit: 'stored-stale',
     };
   }
 

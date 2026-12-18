@@ -265,6 +265,32 @@ export function evaluateApplicantForTeam(applicant, team) {
   );
   const complementarySkills = getComplementarySkills(applicant, team);
 
+  const applicantSkillsLower = new Set(applicantSkills.map(normalizeText));
+  const missingTeamSkills = teamSkills.filter(
+    (skill) => !applicantSkillsLower.has(normalizeText(skill))
+  );
+
+  // Optional sponsor tool compatibility (active only when team.sponsorTools is provided)
+  const teamSponsorTools = Array.isArray(team.sponsorTools)
+    ? team.sponsorTools.filter(Boolean)
+    : [];
+  const applicantToolsLower = new Set(
+    [
+      ...applicantSkills,
+      ...(Array.isArray(applicant.sponsorTools) ? applicant.sponsorTools : []),
+    ].map(normalizeText)
+  );
+  const matchedSponsorTools = teamSponsorTools.filter((tool) =>
+    applicantToolsLower.has(normalizeText(tool))
+  );
+  const missingSponsorTools = teamSponsorTools.filter(
+    (tool) => !applicantToolsLower.has(normalizeText(tool))
+  );
+  const sponsorBonus =
+    teamSponsorTools.length > 0
+      ? Math.round((matchedSponsorTools.length / teamSponsorTools.length) * 5)
+      : 0;
+
   const verifiedCount = skillEvidenceList.filter(
     (e) => e.status === EVIDENCE_STATUS.VERIFIED
   ).length;
@@ -349,10 +375,15 @@ export function evaluateApplicantForTeam(applicant, team) {
   commitmentScore = Math.min(14, Math.round(commitmentScore));
 
   const totalScore = Math.min(
-    99,
+    100,
     Math.max(
-      25,
-      roleScore + skillScore + evidenceScore + growthAndLevelScore + commitmentScore
+      0,
+      roleScore +
+        skillScore +
+        evidenceScore +
+        growthAndLevelScore +
+        commitmentScore +
+        sponsorBonus
     )
   );
 
@@ -405,6 +436,12 @@ export function evaluateApplicantForTeam(applicant, team) {
     reasons.push('Confirmed ready to commit for the full hackathon.');
   }
 
+  if (matchedSponsorTools.length > 0) {
+    reasons.push(
+      `Supports sponsor tool${matchedSponsorTools.length === 1 ? '' : 's'}: ${matchedSponsorTools.join(', ')}.`
+    );
+  }
+
   const supportNeeded = isBeginner
     ? acceptsBeginners
       ? `Pair with a mentor for architecture decisions and integration check-ins; scope one well-defined ${appliedRole || 'starter'} deliverable.`
@@ -438,7 +475,14 @@ export function evaluateApplicantForTeam(applicant, team) {
       githubUsername: ghEvidence?.username ?? applicant.githubUsername ?? null,
     },
     matchedSkills: matchedSkills.map((m) => m.skill),
+    missingTeamSkills,
     complementarySkills,
+    sponsorCompatibility: {
+      requiredTools: teamSponsorTools,
+      matchedTools: matchedSponsorTools,
+      missingTools: missingSponsorTools,
+      bonusApplied: sponsorBonus,
+    },
     reasons,
     beginnerFriendly: isBeginner && acceptsBeginners,
     canGrowIntoRole:
@@ -491,37 +535,39 @@ export function rankApplicantsAndPairMentors(applicants = [], team, roleFilter =
   });
 
   // --- Mentorship Constraint & Pairing (integrated inside this same matching function) ---
+  // Use ALL team applicants (not only roleFilter-scoped ones) so filtering to a
+  // single role never hides an available mentor who applied for another role.
   const existingExperiencedMembers = (safeTeam.members ?? []).filter(
     (member) => (LEVEL_RANK[member.experienceLevel] ?? 0) >= 2
   );
 
-  const acceptedExperiencedApplicants = evaluated
+  const acceptedExperiencedApplicants = applicants
     .filter(
-      (item) =>
-        item.applicant.status === 'accepted' &&
-        (LEVEL_RANK[item.applicant.experienceLevel] ?? 0) >= 2
+      (app) =>
+        app.status === 'accepted' &&
+        (LEVEL_RANK[app.experienceLevel] ?? 0) >= 2
     )
-    .map((item) => ({
-      id: item.applicant.id,
-      name: item.applicant.name,
-      role: item.applicant.appliedRole,
-      experienceLevel: item.applicant.experienceLevel,
-      skills: item.applicant.skills,
+    .map((app) => ({
+      id: app.id,
+      name: app.name,
+      role: app.appliedRole,
+      experienceLevel: app.experienceLevel,
+      skills: app.skills,
       source: 'accepted-applicant',
     }));
 
-  const candidateMentors = evaluated
+  const candidateMentors = applicants
     .filter(
-      (item) =>
-        item.applicant.status === 'pending' &&
-        (LEVEL_RANK[item.applicant.experienceLevel] ?? 0) === 3
+      (app) =>
+        app.status === 'pending' &&
+        (LEVEL_RANK[app.experienceLevel] ?? 0) === 3
     )
-    .map((item) => ({
-      id: item.applicant.id,
-      name: item.applicant.name,
-      role: item.applicant.appliedRole,
-      experienceLevel: item.applicant.experienceLevel,
-      skills: item.applicant.skills,
+    .map((app) => ({
+      id: app.id,
+      name: app.name,
+      role: app.appliedRole,
+      experienceLevel: app.experienceLevel,
+      skills: app.skills,
       source: 'candidate-pool',
     }));
 
@@ -593,8 +639,244 @@ export function rankApplicantsAndPairMentors(applicants = [], team, roleFilter =
     rank: idx + 1,
   }));
 
+  // Team-level missing skills after combining current roster + accepted applicants
+  const coveredTeamSkillsSet = new Set(
+    [
+      ...(safeTeam.members ?? []),
+      ...applicants.filter((app) => app.status === 'accepted'),
+    ].flatMap((person) => (person.skills ?? []).map(normalizeText))
+  );
+  const teamMissingSkills = (safeTeam.skills ?? []).filter(
+    (skill) => !coveredTeamSkillsSet.has(normalizeText(skill))
+  );
+
   return {
     rankedApplicants: ranked,
     mentorship: mentorshipStatus,
+    skillCoverage: {
+      coveredSkills: (safeTeam.skills ?? []).filter((skill) =>
+        coveredTeamSkillsSet.has(normalizeText(skill))
+      ),
+      missingSkills: teamMissingSkills,
+    },
+  };
+}
+
+/**
+ * Deterministic 4-person balanced team formation helper.
+ * Builds a recommended squad optimizing role balance, complementary skills,
+ * missing-skill coverage, sponsor tool compatibility, and optional mentorship.
+ */
+export function formOptimalFourPersonTeam(candidates = [], config = {}) {
+  const targetSize = Math.min(4, Math.max(2, Number(config.teamSize ?? 4)));
+  const requiredRoles = Array.isArray(config.requiredRoles)
+    ? config.requiredRoles
+    : ['Frontend', 'Backend', 'UI/UX', 'ML/AI'];
+  const requiredSkills = Array.isArray(config.skills) ? config.skills : [];
+  const sponsorTools = Array.isArray(config.sponsorTools)
+    ? config.sponsorTools
+    : [];
+  const requiresMentorship = Boolean(config.requiresMentorship);
+  const acceptsBeginners = config.acceptsBeginners !== false;
+
+  const available = candidates.filter((c) => c && c.status !== 'rejected');
+  if (available.length === 0) {
+    return {
+      members: [],
+      teamScore: 0,
+      roleCoverage: { coveredRoles: [], missingRoles: requiredRoles, isBalanced: false },
+      skillCoverage: { coveredSkills: [], missingSkills: requiredSkills },
+      sponsorCompatibility: { matchedTools: [], missingTools: sponsorTools },
+      mentorship: {
+        required: requiresMentorship,
+        constraintSatisfied: !requiresMentorship,
+        pairings: [],
+      },
+      explanations: ['No eligible candidates available to form a team.'],
+    };
+  }
+
+  const selected = [];
+  const remaining = [...available];
+
+  const pickBestNext = () => {
+    const coveredRoles = new Set(
+      selected.map((m) => normalizeText(m.appliedRole ?? m.role))
+    );
+    const coveredSkills = new Set(
+      selected.flatMap((m) => (m.skills ?? []).map(normalizeText))
+    );
+    const coveredTools = new Set(
+      selected.flatMap((m) =>
+        [...(m.skills ?? []), ...(m.sponsorTools ?? [])].map(normalizeText)
+      )
+    );
+    const hasMentorAlready = selected.some(
+      (m) => (LEVEL_RANK[m.experienceLevel] ?? 0) >= 2
+    );
+    const hasBeginner = selected.some((m) => m.experienceLevel === 'Beginner');
+
+    let bestIdx = 0;
+    let bestMarginal = -Infinity;
+
+    for (let i = 0; i < remaining.length; i += 1) {
+      const candidate = remaining[i];
+      const baseEval = evaluateApplicantForTeam(candidate, {
+        neededRoles: requiredRoles,
+        skills: requiredSkills,
+        sponsorTools,
+        acceptsBeginners,
+        requiresMentorship,
+        preferredMode: config.preferredMode ?? 'Hybrid',
+        preferredTimezone: config.preferredTimezone ?? '',
+        members: selected,
+      });
+
+      const candRole = normalizeText(candidate.appliedRole ?? candidate.role);
+      const fillsNewRole = candRole && !coveredRoles.has(candRole);
+      const newRequiredSkills = requiredSkills.filter(
+        (s) =>
+          !coveredSkills.has(normalizeText(s)) &&
+          (candidate.skills ?? []).some(
+            (cs) => normalizeText(cs) === normalizeText(s)
+          )
+      );
+      const newTools = sponsorTools.filter(
+        (t) =>
+          !coveredTools.has(normalizeText(t)) &&
+          [...(candidate.skills ?? []), ...(candidate.sponsorTools ?? [])].some(
+            (ct) => normalizeText(ct) === normalizeText(t)
+          )
+      );
+      const needsMentorSlot =
+        requiresMentorship &&
+        !hasMentorAlready &&
+        (hasBeginner || selected.length === targetSize - 1);
+      const isExperienced = (LEVEL_RANK[candidate.experienceLevel] ?? 0) >= 2;
+
+      let marginal = baseEval.compatibilityScore;
+      if (fillsNewRole) marginal += 18;
+      marginal += newRequiredSkills.length * 7;
+      marginal += newTools.length * 6;
+      if (needsMentorSlot && isExperienced) marginal += 24;
+
+      if (marginal > bestMarginal) {
+        bestMarginal = marginal;
+        bestIdx = i;
+      }
+    }
+
+    const [picked] = remaining.splice(bestIdx, 1);
+    selected.push(picked);
+  };
+
+  while (selected.length < targetSize && remaining.length > 0) {
+    pickBestNext();
+  }
+
+  const coveredRolesList = [
+    ...new Set(selected.map((m) => m.appliedRole ?? m.role).filter(Boolean)),
+  ];
+  const missingRoles = requiredRoles.filter(
+    (role) =>
+      !coveredRolesList.some((c) => normalizeText(c) === normalizeText(role))
+  );
+  const coveredSkillsSet = new Set(
+    selected.flatMap((m) => (m.skills ?? []).map(normalizeText))
+  );
+  const coveredSkills = requiredSkills.filter((s) =>
+    coveredSkillsSet.has(normalizeText(s))
+  );
+  const missingSkills = requiredSkills.filter(
+    (s) => !coveredSkillsSet.has(normalizeText(s))
+  );
+  const coveredToolsSet = new Set(
+    selected.flatMap((m) =>
+      [...(m.skills ?? []), ...(m.sponsorTools ?? [])].map(normalizeText)
+    )
+  );
+  const matchedTools = sponsorTools.filter((t) =>
+    coveredToolsSet.has(normalizeText(t))
+  );
+  const missingTools = sponsorTools.filter(
+    (t) => !coveredToolsSet.has(normalizeText(t))
+  );
+
+  const mentors = selected.filter(
+    (m) => (LEVEL_RANK[m.experienceLevel] ?? 0) >= 2
+  );
+  const beginners = selected.filter((m) => m.experienceLevel === 'Beginner');
+  const pairings = beginners.map((beginner, index) => {
+    const mentor = mentors.length > 0 ? mentors[index % mentors.length] : null;
+    return {
+      beginnerId: beginner.id,
+      beginnerName: beginner.name,
+      mentorId: mentor?.id ?? null,
+      mentorName: mentor?.name ?? null,
+      brief: generateMentorBrief(beginner, mentor, {
+        name: config.name ?? 'Recommended Squad',
+        skills: requiredSkills,
+      }),
+    };
+  });
+
+  const mentorshipSatisfied =
+    !requiresMentorship || mentors.length > 0;
+  const roleRatio =
+    requiredRoles.length > 0
+      ? (requiredRoles.length - missingRoles.length) / requiredRoles.length
+      : coveredRolesList.length / targetSize;
+  const skillRatio =
+    requiredSkills.length > 0 ? coveredSkills.length / requiredSkills.length : 1;
+  const toolRatio =
+    sponsorTools.length > 0 ? matchedTools.length / sponsorTools.length : 1;
+
+  const teamScore = Math.min(
+    100,
+    Math.round(
+      roleRatio * 40 +
+        skillRatio * 35 +
+        toolRatio * 10 +
+        (mentorshipSatisfied ? 15 : 0)
+    )
+  );
+
+  const explanations = [
+    `Covered ${coveredRolesList.length} distinct role${coveredRolesList.length === 1 ? '' : 's'} (${coveredRolesList.join(', ')}).`,
+    requiredSkills.length > 0
+      ? `Covers ${coveredSkills.length}/${requiredSkills.length} target skills${missingSkills.length ? `; missing ${missingSkills.join(', ')}` : ''}.`
+      : 'No required skill list specified; prioritized role balance.',
+    sponsorTools.length > 0
+      ? `Matches ${matchedTools.length}/${sponsorTools.length} sponsor tools${matchedTools.length ? ` (${matchedTools.join(', ')})` : ''}.`
+      : 'No sponsor tools specified.',
+    mentorshipSatisfied
+      ? mentors.length > 0
+        ? `Mentorship ready: ${mentors[0].name} (${mentors[0].experienceLevel}) can guide beginners.`
+        : 'No mentor constraint violated.'
+      : 'Mentorship alert: Add at least one Intermediate/Advanced teammate to satisfy mentorship requirement.',
+  ];
+
+  return {
+    members: selected,
+    teamScore,
+    roleCoverage: {
+      coveredRoles: coveredRolesList,
+      missingRoles,
+      isBalanced: missingRoles.length === 0 && coveredRolesList.length >= Math.min(3, targetSize),
+    },
+    skillCoverage: {
+      coveredSkills,
+      missingSkills,
+    },
+    sponsorCompatibility: {
+      matchedTools,
+      missingTools,
+    },
+    mentorship: {
+      required: requiresMentorship,
+      constraintSatisfied: mentorshipSatisfied,
+      pairings,
+    },
+    explanations,
   };
 }

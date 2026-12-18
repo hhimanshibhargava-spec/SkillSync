@@ -164,3 +164,115 @@ create index if not exists idx_team_applications_team_role
 
 create index if not exists idx_github_evidence_expires
   on public.github_evidence_cache (expires_at);
+
+-- =============================================================================
+-- Proposed Baseline RLS Policies (review before running in production!)
+-- =============================================================================
+alter table public.teams enable row level security;
+alter table public.github_evidence_cache enable row level security;
+alter table public.team_applications enable row level security;
+alter table public.team_members enable row level security;
+alter table public.ai_recommendations_cache enable row level security;
+
+drop policy if exists "Authenticated users can view teams" on public.teams;
+create policy "Authenticated users can view teams"
+  on public.teams for select
+  to authenticated
+  using (true);
+
+drop policy if exists "Team leads can create own teams" on public.teams;
+create policy "Team leads can create own teams"
+  on public.teams for insert
+  to authenticated
+  with check (auth.uid() = created_by);
+
+drop policy if exists "Team leads can update own teams" on public.teams;
+create policy "Team leads can update own teams"
+  on public.teams for update
+  to authenticated
+  using (auth.uid() = created_by)
+  with check (auth.uid() = created_by);
+
+drop policy if exists "Applicants can create own applications" on public.team_applications;
+create policy "Applicants can create own applications"
+  on public.team_applications for insert
+  to authenticated
+  with check (auth.uid() = applicant_id);
+
+drop policy if exists "Applicants and team leads can view applications" on public.team_applications;
+create policy "Applicants and team leads can view applications"
+  on public.team_applications for select
+  to authenticated
+  using (
+    auth.uid() = applicant_id
+    or exists (
+      select 1 from public.teams t
+      where t.id = team_applications.team_id
+        and t.created_by = auth.uid()
+    )
+  );
+
+drop policy if exists "Team leads can decide applications" on public.team_applications;
+create policy "Team leads can decide applications"
+  on public.team_applications for update
+  to authenticated
+  using (
+    exists (
+      select 1 from public.teams t
+      where t.id = team_applications.team_id
+        and t.created_by = auth.uid()
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.teams t
+      where t.id = team_applications.team_id
+        and t.created_by = auth.uid()
+    )
+  );
+
+drop policy if exists "Authenticated users can read team members" on public.team_members;
+create policy "Authenticated users can read team members"
+  on public.team_members for select
+  to authenticated
+  using (true);
+
+drop policy if exists "Team leads can manage team members" on public.team_members;
+create policy "Team leads can manage team members"
+  on public.team_members for all
+  to authenticated
+  using (
+    exists (
+      select 1 from public.teams t
+      where t.id = team_members.team_id
+        and t.created_by = auth.uid()
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.teams t
+      where t.id = team_members.team_id
+        and t.created_by = auth.uid()
+    )
+  );
+
+drop policy if exists "Authenticated users can read GitHub cache" on public.github_evidence_cache;
+create policy "Authenticated users can read GitHub cache"
+  on public.github_evidence_cache for select
+  to authenticated
+  using (true);
+
+drop policy if exists "Team leads can read recommendations cache" on public.ai_recommendations_cache;
+create policy "Team leads can read recommendations cache"
+  on public.ai_recommendations_cache for select
+  to authenticated
+  using (
+    exists (
+      select 1 from public.teams t
+      where t.id = ai_recommendations_cache.team_id
+        and t.created_by = auth.uid()
+    )
+  );
+
+-- Optional column for sponsor tool compatibility when needed:
+-- alter table public.teams add column if not exists sponsor_tools text[] not null default '{}';
