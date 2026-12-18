@@ -1,0 +1,382 @@
+export function SkillSyncLogo({ size = 32 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 36 36"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient
+          id="skillsync-logo-grad"
+          x1="4"
+          y1="4"
+          x2="32"
+          y2="32"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#0F2C4C" />
+          <stop offset="55%" stopColor="#256094" />
+          <stop offset="100%" stopColor="#5EB3EC" />
+        </linearGradient>
+      </defs>
+      <rect width="36" height="36" rx="10" fill="url(#skillsync-logo-grad)" />
+      <circle cx="13" cy="14" r="3.4" fill="#FFFFFF" />
+      <circle cx="23" cy="14" r="3.4" fill="#CBE7FC" />
+      <circle cx="18" cy="23.5" r="3.4" fill="#FFFFFF" />
+      <path
+        d="M15.8 15.8L17.2 20.5M20.2 15.8L18.8 20.5M16.4 14H19.6"
+        stroke="#FFFFFF"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function ArcticCatMascot({ size = 56 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient
+          id="cat-shell-grad"
+          x1="14"
+          y1="10"
+          x2="50"
+          y2="56"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="100%" stopColor="#E6F2FC" />
+        </linearGradient>
+        <linearGradient
+          id="cat-visor-grad"
+          x1="20"
+          y1="26"
+          x2="44"
+          y2="34"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#0F2C4C" />
+          <stop offset="100%" stopColor="#1E4B78" />
+        </linearGradient>
+        <linearGradient
+          id="cat-ice-glow"
+          x1="22"
+          y1="29"
+          x2="42"
+          y2="31"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#7DD3FC" />
+          <stop offset="100%" stopColor="#38BDF8" />
+        </linearGradient>
+      </defs>
+
+      {/* Subtle halo ring */}
+      <circle
+        cx="32"
+        cy="33"
+        r="27"
+        fill="#F2F8FE"
+        stroke="#C4E2FA"
+        strokeWidth="1.2"
+      />
+
+      {/* Sleek cat ears + head silhouette */}
+      <path
+        d="M17 25L14.5 13.5C14.2 12.1 15.7 11.1 16.9 11.9L25.2 17.5C27.3 16.9 29.6 16.5 32 16.5C34.4 16.5 36.7 16.9 38.8 17.5L47.1 11.9C48.3 11.1 49.8 12.1 49.5 13.5L47 25C48.5 27.5 49.2 30.4 49 33.4C48.5 41.2 41.4 46.5 32 46.5C22.6 46.5 15.5 41.2 15 33.4C14.8 30.4 15.5 27.5 17 25Z"
+        fill="url(#cat-shell-grad)"
+        stroke="#9FC8EA"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+
+      {/* Inner ear icy accents */}
+      <path
+        d="M17.8 21.8L16.6 15.6L21.9 19.2"
+        fill="#DCEEFD"
+      />
+      <path
+        d="M46.2 21.8L47.4 15.6L42.1 19.2"
+        fill="#DCEEFD"
+      />
+
+      {/* Sleek tech visor */}
+      <rect
+        x="20"
+        y="26"
+        width="24"
+        height="10"
+        rx="5"
+        fill="url(#cat-visor-grad)"
+        stroke="#5EB3EC"
+        strokeWidth="1"
+      />
+
+      {/* Minimal glowing cyber eyes inside visor */}
+      <rect x="24.5" y="29.6" width="5" height="2.6" rx="1.3" fill="url(#cat-ice-glow)" />
+      <rect x="34.5" y="29.6" width="5" height="2.6" rx="1.3" fill="url(#cat-ice-glow)" />
+
+      {/* Subtle nose + node collar */}
+      <path
+        d="M30.8 39.2L32 40.4L33.2 39.2"
+        stroke="#5EB3EC"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M23 48.2C25.5 50.2 28.6 51.2 32 51.2C35.4 51.2 38.5 50.2 41 48.2"
+        stroke="#5EB3EC"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      <circle cx="32" cy="51.2" r="2.4" fill="#256094" stroke="#E0F0FD" strokeWidth="1" />
+    </svg>
+  );
+}
+
+export function ArrowRightIcon({ size = 18 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 12h14" />
+      <path d="m12 5 7 7-7 7" />
+    </svg>
+  );
+}
+
+export function UserPlusIcon({ size = 22 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <line x1="19" x2="19" y1="8" y2="14" />
+      <line x1="22" x2="16" y1="11" y2="11" />
+    </svg>
+  );
+}
+
+export function CompassIcon({ size = 22 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+    </svg>
+  );
+}
+
+export function UsersIcon({ size = 22 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  );
+}
+
+export function SparklesIcon({ size = 22 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
+    </svg>
+  );
+}
+
+export function LayersIcon({ size = 22 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" />
+      <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" />
+      <path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" />
+    </svg>
+  );
+}
+
+export function RocketIcon({ size = 22 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" />
+      <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" />
+      <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" />
+      <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" />
+    </svg>
+  );
+}
+
+export function SearchIcon({ size = 18 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="8" />
+      <path d="m21 21-4.3-4.3" />
+    </svg>
+  );
+}
+
+export function PlusIcon({ size = 18 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 12h14" />
+      <path d="M12 5v14" />
+    </svg>
+  );
+}
+
+export function CheckCircleIcon({ size = 18 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+
+export function MenuIcon({ size = 22 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <line x1="4" x2="20" y1="12" y2="12" />
+      <line x1="4" x2="20" y1="6" y2="6" />
+      <line x1="4" x2="20" y1="18" y2="18" />
+    </svg>
+  );
+}
+
+export function CloseIcon({ size = 20 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </svg>
+  );
+}

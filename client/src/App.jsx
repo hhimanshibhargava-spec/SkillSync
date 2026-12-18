@@ -1,122 +1,141 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react';
+import AuthModal from './components/AuthModal';
+import CreateTeamModal from './components/CreateTeamModal';
+import Features from './components/Features';
+import FindTeamsView from './components/FindTeamsView';
+import Footer from './components/Footer';
+import Hero from './components/Hero';
+import HowItWorks from './components/HowItWorks';
+import { CheckCircleIcon } from './components/Icons';
+import Navbar from './components/Navbar';
+import { INITIAL_TEAMS } from './data/mockData';
+import './App.css';
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [activeView, setActiveView] = useState('home');
+  const [teams, setTeams] = useState(INITIAL_TEAMS);
+  const [joinedTeamIds, setJoinedTeamIds] = useState([]);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState(null);
+  const [toastMessage, setToastMessage] = useState('');
+
+  useEffect(() => {
+    if (!toastMessage) return;
+    const timer = setTimeout(() => setToastMessage(''), 3200);
+    return () => clearTimeout(timer);
+  }, [toastMessage]);
+
+  const handleNavigate = (view) => {
+    setActiveView(view);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleStepAction = (actionType) => {
+    if (actionType === 'auth-register') {
+      setAuthModalMode('register');
+    } else if (actionType === 'find-teams') {
+      handleNavigate('find-teams');
+    } else if (actionType === 'create-team') {
+      setShowCreateModal(true);
+    }
+  };
+
+  const handleCreateTeam = (newTeam) => {
+    setTeams((prev) => [newTeam, ...prev]);
+    setShowCreateModal(false);
+    setActiveView('find-teams');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setToastMessage(`Team "${newTeam.name}" published to Find Teams!`);
+  };
+
+  const handleToggleJoin = (team) => {
+    const alreadyJoined = joinedTeamIds.includes(team.id);
+    if (alreadyJoined) {
+      setJoinedTeamIds((prev) => prev.filter((id) => id !== team.id));
+      setToastMessage(`Cancelled join request for ${team.name}.`);
+    } else {
+      setJoinedTeamIds((prev) => [...prev, team.id]);
+      setToastMessage(`Join request sent to ${team.name}!`);
+    }
+  };
+
+  const handleAuthSuccess = (user) => {
+    setCurrentUser(user);
+    setAuthModalMode(null);
+    setToastMessage(`Welcome to SkillSync, ${user.name}!`);
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    setToastMessage('Signed out.');
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="app-shell">
+      <Navbar
+        activeView={activeView}
+        onNavigate={handleNavigate}
+        onOpenCreateTeam={() => setShowCreateModal(true)}
+        onOpenAuth={() => setAuthModalMode('login')}
+        currentUser={currentUser}
+        onLogout={handleLogout}
+      />
 
-      <div className="ticks"></div>
+      <main className="app-main">
+        {activeView === 'home' ? (
+          <>
+            <Hero
+              onFindTeam={() => handleNavigate('find-teams')}
+              onCreateTeam={() => setShowCreateModal(true)}
+            />
+            <HowItWorks onStepAction={handleStepAction} />
+            <Features
+              onFindTeam={() => handleNavigate('find-teams')}
+              onCreateTeam={() => setShowCreateModal(true)}
+            />
+          </>
+        ) : (
+          <FindTeamsView
+            teams={teams}
+            joinedTeamIds={joinedTeamIds}
+            onToggleJoin={handleToggleJoin}
+            onOpenCreateTeam={() => setShowCreateModal(true)}
+            onBackHome={() => handleNavigate('home')}
+          />
+        )}
+      </main>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      <Footer
+        onNavigate={handleNavigate}
+        onOpenCreateTeam={() => setShowCreateModal(true)}
+        onOpenAuth={() => setAuthModalMode('login')}
+      />
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      {showCreateModal && (
+        <CreateTeamModal
+          currentUser={currentUser}
+          onClose={() => setShowCreateModal(false)}
+          onCreateTeam={handleCreateTeam}
+        />
+      )}
+
+      {authModalMode && (
+        <AuthModal
+          initialMode={authModalMode}
+          onClose={() => setAuthModalMode(null)}
+          onAuthSuccess={handleAuthSuccess}
+        />
+      )}
+
+      {toastMessage && (
+        <div className="toast-banner" role="status" aria-live="polite">
+          <CheckCircleIcon size={18} />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+    </div>
+  );
 }
 
-export default App
+export default App;
