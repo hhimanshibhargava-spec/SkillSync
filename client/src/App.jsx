@@ -9,11 +9,12 @@ import HowItWorks from './components/HowItWorks';
 import { CheckCircleIcon } from './components/Icons';
 import Navbar from './components/Navbar';
 import { INITIAL_TEAMS } from './data/mockData';
+import { getTeamVacancy, normalizeTeam } from './utils/teamUtils';
 import './App.css';
 
 function App() {
   const [activeView, setActiveView] = useState('home');
-  const [teams, setTeams] = useState(INITIAL_TEAMS);
+  const [teams, setTeams] = useState(() => INITIAL_TEAMS.map(normalizeTeam));
   const [joinedTeamIds, setJoinedTeamIds] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -42,11 +43,12 @@ function App() {
   };
 
   const handleCreateTeam = (newTeam) => {
-    setTeams((prev) => [newTeam, ...prev]);
+    const normalized = normalizeTeam(newTeam);
+    setTeams((prev) => [normalized, ...prev]);
     setShowCreateModal(false);
     setActiveView('find-teams');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    setToastMessage(`Team "${newTeam.name}" published to Find Teams!`);
+    setToastMessage(`Team "${normalized.name}" published to Find Teams!`);
   };
 
   const handleToggleJoin = (team) => {
@@ -54,10 +56,19 @@ function App() {
     if (alreadyJoined) {
       setJoinedTeamIds((prev) => prev.filter((id) => id !== team.id));
       setToastMessage(`Cancelled join request for ${team.name}.`);
-    } else {
-      setJoinedTeamIds((prev) => [...prev, team.id]);
-      setToastMessage(`Join request sent to ${team.name}!`);
+      return;
     }
+
+    const { isFull, maxMembers } = getTeamVacancy(team);
+    if (isFull) {
+      setToastMessage(
+        `${team.name} is already full (${maxMembers}/${maxMembers} members).`
+      );
+      return;
+    }
+
+    setJoinedTeamIds((prev) => [...prev, team.id]);
+    setToastMessage(`Join request sent to ${team.name}!`);
   };
 
   const handleAuthSuccess = (user) => {

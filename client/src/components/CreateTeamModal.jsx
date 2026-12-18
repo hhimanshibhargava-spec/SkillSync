@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
 import { ROLE_OPTIONS, SKILL_SUGGESTIONS } from '../data/mockData';
+import {
+  MAX_TEAM_SIZE,
+  MIN_TEAM_SIZE,
+  TEAM_SIZE_OPTIONS,
+  normalizeTeam,
+  validateTeamSize,
+} from '../utils/teamUtils';
 import { CloseIcon } from './Icons';
 import './Modal.css';
 
@@ -7,6 +14,7 @@ export default function CreateTeamModal({ onClose, onCreateTeam, currentUser }) 
   const [teamName, setTeamName] = useState('');
   const [hackathon, setHackathon] = useState('');
   const [description, setDescription] = useState('');
+  const [maxMembers, setMaxMembers] = useState(MAX_TEAM_SIZE);
   const [neededRoles, setNeededRoles] = useState(['Frontend']);
   const [selectedSkills, setSelectedSkills] = useState(['React', 'Node.js']);
   const [error, setError] = useState('');
@@ -37,23 +45,32 @@ export default function CreateTeamModal({ onClose, onCreateTeam, currentUser }) 
       setError('Please add a brief project description.');
       return;
     }
+
+    const sizeError = validateTeamSize(maxMembers);
+    if (sizeError) {
+      setError(sizeError);
+      return;
+    }
+
     if (neededRoles.length === 0) {
       setError('Select at least one role you are looking for.');
       return;
     }
 
-    onCreateTeam({
+    const createdTeam = normalizeTeam({
       id: `team-${Date.now()}`,
       name: teamName.trim(),
       hackathon: hackathon.trim() || 'Open Hackathon · General Track',
       description: description.trim(),
       membersCount: 1,
-      maxMembers: 4,
+      maxMembers: Number(maxMembers),
       neededRoles,
       skills: selectedSkills.length > 0 ? selectedSkills : ['React'],
       matchScore: 95,
       lead: currentUser ? currentUser.name : 'You (Team Lead)',
     });
+
+    onCreateTeam(createdTeam);
   };
 
   return (
@@ -73,8 +90,8 @@ export default function CreateTeamModal({ onClose, onCreateTeam, currentUser }) 
               Create a Hackathon Team
             </h2>
             <p className="modal-subtitle">
-              List your idea and the roles you need so compatible students can
-              find you.
+              List your idea, choose a team size ({MIN_TEAM_SIZE}–{MAX_TEAM_SIZE}{' '}
+              members), and specify the roles you need.
             </p>
           </div>
           <button
@@ -105,18 +122,41 @@ export default function CreateTeamModal({ onClose, onCreateTeam, currentUser }) 
             />
           </div>
 
-          <div className="form-field">
-            <label className="form-label" htmlFor="hackathon-input">
-              Hackathon &amp; Track
-            </label>
-            <input
-              id="hackathon-input"
-              type="text"
-              className="form-input"
-              placeholder="e.g. HackMIT 2026 · AI / EdTech"
-              value={hackathon}
-              onChange={(e) => setHackathon(e.target.value)}
-            />
+          <div className="form-row-2">
+            <div className="form-field">
+              <label className="form-label" htmlFor="hackathon-input">
+                Hackathon &amp; Track
+              </label>
+              <input
+                id="hackathon-input"
+                type="text"
+                className="form-input"
+                placeholder="e.g. HackMIT 2026 · AI"
+                value={hackathon}
+                onChange={(e) => setHackathon(e.target.value)}
+              />
+            </div>
+
+            <div className="form-field">
+              <label className="form-label" htmlFor="team-size-select">
+                Team Size ({MIN_TEAM_SIZE}–{MAX_TEAM_SIZE} members)
+              </label>
+              <select
+                id="team-size-select"
+                className="form-select"
+                value={maxMembers}
+                onChange={(e) => {
+                  setMaxMembers(Number(e.target.value));
+                  setError('');
+                }}
+              >
+                {TEAM_SIZE_OPTIONS.map((size) => (
+                  <option key={size} value={size}>
+                    {size} members{size === MAX_TEAM_SIZE ? ' (Max)' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div className="form-field">

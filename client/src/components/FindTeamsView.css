@@ -147,6 +147,24 @@
   color: var(--navy-900);
 }
 
+.team-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.team-size-badge {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--navy-700);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+}
+
 .team-match-badge {
   flex-shrink: 0;
   font-size: 0.76rem;
@@ -228,6 +246,16 @@
 
 .btn-joined:hover {
   background-color: #d1fae5;
+}
+
+.btn-full,
+.btn-full:disabled {
+  background-color: var(--bg-subtle);
+  color: var(--navy-500);
+  border-color: var(--border-light);
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
 }
 
 .empty-teams-state {

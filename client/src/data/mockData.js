@@ -112,7 +112,7 @@ export const INITIAL_TEAMS = [
     description:
       'Building a real-time triage assistant that helps campus clinics route urgent student care faster.',
     membersCount: 3,
-    maxMembers: 4,
+    maxMembers: 6,
     neededRoles: ['Frontend', 'UI/UX'],
     skills: ['React', 'Python', 'FastAPI', 'Figma'],
     matchScore: 96,
@@ -125,7 +125,7 @@ export const INITIAL_TEAMS = [
     description:
       'Campus micro-mobility planner calculating the lowest-carbon commute across buses, bikes, and walkways.',
     membersCount: 2,
-    maxMembers: 4,
+    maxMembers: 6,
     neededRoles: ['Backend', 'Mobile'],
     skills: ['Flutter', 'Node.js', 'PostgreSQL'],
     matchScore: 91,
@@ -137,8 +137,8 @@ export const INITIAL_TEAMS = [
     hackathon: 'CalHacks · EdTech',
     description:
       'Peer study room matcher pairing university students taking the same STEM courses for live problem-solving.',
-    membersCount: 3,
-    maxMembers: 4,
+    membersCount: 5,
+    maxMembers: 6,
     neededRoles: ['ML/AI'],
     skills: ['React', 'TypeScript', 'Python', 'PyTorch'],
     matchScore: 89,
@@ -150,8 +150,8 @@ export const INITIAL_TEAMS = [
     hackathon: 'PennApps · FinTech',
     description:
       'Interactive budgeting simulator helping first-year college students manage scholarships, rent, and meal plans.',
-    membersCount: 2,
-    maxMembers: 4,
+    membersCount: 6,
+    maxMembers: 6,
     neededRoles: ['Frontend', 'Product'],
     skills: ['React', 'Figma', 'Node.js'],
     matchScore: 87,

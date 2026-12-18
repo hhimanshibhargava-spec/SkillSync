@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ROLE_OPTIONS } from '../data/mockData';
+import { getTeamVacancy } from '../utils/teamUtils';
 import { CheckCircleIcon, PlusIcon, SearchIcon } from './Icons';
 import './FindTeamsView.css';
 
@@ -123,7 +124,8 @@ export default function FindTeamsView({
           <div className="teams-grid">
             {filteredTeams.map((team) => {
               const hasJoined = joinedTeamIds.includes(team.id);
-              const spotsLeft = Math.max(0, team.maxMembers - team.membersCount);
+              const { currentMembers, maxMembers, spotsLeft, isFull } =
+                getTeamVacancy(team);
 
               return (
                 <article key={team.id} className="team-card">
@@ -132,9 +134,14 @@ export default function FindTeamsView({
                       <p className="team-hackathon">{team.hackathon}</p>
                       <h2 className="team-name">{team.name}</h2>
                     </div>
-                    <span className="team-match-badge">
-                      {team.matchScore}% Match
-                    </span>
+                    <div className="team-card-badges">
+                      <span className="team-size-badge">
+                        {currentMembers}/{maxMembers} members
+                      </span>
+                      <span className="team-match-badge">
+                        {team.matchScore}% Match
+                      </span>
+                    </div>
                   </div>
 
                   <p className="team-description">{team.description}</p>
@@ -163,13 +170,20 @@ export default function FindTeamsView({
 
                   <div className="team-card-footer">
                     <span className="team-capacity">
-                      Led by {team.lead} · {spotsLeft}{' '}
-                      {spotsLeft === 1 ? 'spot' : 'spots'} left
+                      Led by {team.lead} ·{' '}
+                      {isFull
+                        ? 'Full (0 spots left)'
+                        : `${spotsLeft} ${spotsLeft === 1 ? 'spot' : 'spots'} left`}
                     </span>
                     <button
                       type="button"
+                      disabled={isFull && !hasJoined}
                       className={`btn btn-sm ${
-                        hasJoined ? 'btn-joined' : 'btn-primary'
+                        hasJoined
+                          ? 'btn-joined'
+                          : isFull
+                            ? 'btn-full'
+                            : 'btn-primary'
                       }`}
                       onClick={() => onToggleJoin(team)}
                     >
@@ -178,6 +192,8 @@ export default function FindTeamsView({
                           <CheckCircleIcon size={15} />
                           <span>Request Sent</span>
                         </>
+                      ) : isFull ? (
+                        'Team Full'
                       ) : (
                         'Request to Join'
                       )}

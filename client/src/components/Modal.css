@@ -103,6 +103,12 @@
   gap: 6px;
 }
 
+.form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
 .form-label {
   font-size: 0.85rem;
   font-weight: 600;
@@ -189,6 +195,10 @@
 @media (max-width: 520px) {
   .modal-panel {
     padding: 22px 18px;
+  }
+
+  .form-row-2 {
+    grid-template-columns: 1fr;
   }
 
   .modal-actions {

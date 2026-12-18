@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { HERO_PREVIEW_MEMBERS } from '../data/mockData';
 import ArcticBackdrop from './ArcticBackdrop';
 import {
@@ -8,7 +9,72 @@ import {
 } from './Icons';
 import './Hero.css';
 
+const CARD_BORDER_RADIUS = 18;
+const MASCOT_START_RIGHT_OFFSET = 45;
+
+function buildCardOrbit(width, height) {
+  if (width < CARD_BORDER_RADIUS * 2 + 20 || height < CARD_BORDER_RADIUS * 2 + 20) {
+    return null;
+  }
+
+  const r = CARD_BORDER_RADIUS;
+  const startX = Math.max(r + 2, width - MASCOT_START_RIGHT_OFFSET);
+
+  const path = [
+    `M ${startX} 0`,
+    `L ${width - r} 0`,
+    `A ${r} ${r} 0 0 1 ${width} ${r}`,
+    `L ${width} ${height - r}`,
+    `A ${r} ${r} 0 0 1 ${width - r} ${height}`,
+    `L ${r} ${height}`,
+    `A ${r} ${r} 0 0 1 0 ${height - r}`,
+    `L 0 ${r}`,
+    `A ${r} ${r} 0 0 1 ${r} 0`,
+    `L ${startX} 0`,
+    'Z',
+  ].join(' ');
+
+  const length = 2 * (width + height - 4 * r) + 2 * Math.PI * r;
+
+  return { width, height, path, length };
+}
+
 export default function Hero({ onFindTeam, onCreateTeam }) {
+  const cardWrapRef = useRef(null);
+  const [orbit, setOrbit] = useState(null);
+
+  useEffect(() => {
+    const element = cardWrapRef.current;
+    if (!element) return;
+
+    const updateOrbit = () => {
+      const rect = element.getBoundingClientRect();
+      const nextWidth = Math.round(rect.width);
+      const nextHeight = Math.round(rect.height);
+      if (nextWidth > 0 && nextHeight > 0) {
+        setOrbit(buildCardOrbit(nextWidth, nextHeight));
+      }
+    };
+
+    updateOrbit();
+
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', updateOrbit);
+      return () => window.removeEventListener('resize', updateOrbit);
+    }
+
+    const observer = new ResizeObserver(updateOrbit);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const orbitStyle = orbit
+    ? {
+        '--orbit-path': `path('${orbit.path}')`,
+        '--orbit-length': `${orbit.length.toFixed(2)}`,
+      }
+    : undefined;
+
   return (
     <section className="hero-section">
       <ArcticBackdrop />
@@ -56,7 +122,7 @@ export default function Hero({ onFindTeam, onCreateTeam }) {
             </div>
             <div className="hero-highlight-item">
               <CheckCircleIcon size={16} />
-              <span>Balanced 2–4 person squads</span>
+              <span>Balanced 2–6 person squads</span>
             </div>
             <div className="hero-highlight-item">
               <CheckCircleIcon size={16} />
@@ -66,9 +132,44 @@ export default function Hero({ onFindTeam, onCreateTeam }) {
         </div>
 
         <div className="hero-visual">
-          <div className="preview-card-wrap">
-            {/* Subtle supporting white tech-cat mascot */}
-            <div className="mascot-companion" title="Koda · SkillSync AI Companion">
+          <div
+            ref={cardWrapRef}
+            className={`preview-card-wrap ${orbit ? 'has-orbit' : ''}`}
+            style={orbitStyle}
+          >
+            {orbit && (
+              <svg
+                className="perimeter-trail-svg"
+                viewBox={`0 0 ${orbit.width} ${orbit.height}`}
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d={orbit.path}
+                  className="perimeter-trail-path trail-outer"
+                  style={{ '--trail-len': '116' }}
+                  strokeDasharray={`116 ${Math.max(1, orbit.length - 116)}`}
+                />
+                <path
+                  d={orbit.path}
+                  className="perimeter-trail-path trail-mid"
+                  style={{ '--trail-len': '72' }}
+                  strokeDasharray={`72 ${Math.max(1, orbit.length - 72)}`}
+                />
+                <path
+                  d={orbit.path}
+                  className="perimeter-trail-path trail-core"
+                  style={{ '--trail-len': '34' }}
+                  strokeDasharray={`34 ${Math.max(1, orbit.length - 34)}`}
+                />
+              </svg>
+            )}
+
+            {/* Existing supporting white tech-cat mascot */}
+            <div
+              className="mascot-companion"
+              title="Koda · SkillSync AI Companion"
+            >
               <ArcticCatMascot size={54} />
             </div>
 
@@ -77,7 +178,9 @@ export default function Hero({ onFindTeam, onCreateTeam }) {
                 <div>
                   <div className="preview-label-row">
                     <span className="preview-status-dot" aria-hidden="true" />
-                    <p className="preview-label">Recommended Squad</p>
+                    <p className="preview-label">
+                      Recommended Squad · 3/6 members
+                    </p>
                   </div>
                   <h2 className="preview-team-name">PulseGrid AI · HackMIT</h2>
                 </div>
