@@ -1,8 +1,18 @@
-import { supabase } from './lib/supabaseClient';
-supabase.auth.getSession().then(({ data, error }) => {
-  if (error) {
-    console.error('Connection error:', error.message);
-  } else {
-    console.log('Supabase connected successfully!');
-  }
-});
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import './index.css';
+import App from './App.jsx';
+import { getSafeSession, isSupabaseConfigured } from './lib/supabaseClient';
+
+if (isSupabaseConfigured) {
+  getSafeSession();
+}
+
+const rootElement = document.getElementById('root');
+if (rootElement) {
+  createRoot(rootElement).render(
+    <StrictMode>
+      <App />
+    </StrictMode>
+  );
+}
