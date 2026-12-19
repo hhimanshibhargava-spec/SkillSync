@@ -3,9 +3,12 @@ import {
   IS_PREVIEW_MODE,
   screenApplicantsForRole,
 } from '../services/recommendationService';
-import { getTeamVacancy } from '../utils/teamUtils';
+import {
+  getTeamVacancy,
+  normalizeProjectDomain,
+} from '../utils/teamUtils';
 import ApplicantCard from './ApplicantCard';
-import { AlertCircleIcon, RefreshIcon, SparklesIcon } from './Icons';
+import { AlertCircleIcon, RefreshIcon, SparklesIcon, UsersIcon } from './Icons';
 import MentorshipPairingPanel from './MentorshipPairingPanel';
 import './TeamLeaderDashboard.css';
 
@@ -18,8 +21,10 @@ export default function TeamLeaderDashboard({
   onAcceptApplicant,
   onRejectApplicant,
   onResetDecision,
+  onViewTeam,
   onBackHome,
   onOpenFindTeams,
+  isLiveBackend = false,
 }) {
   const activeTeam = useMemo(() => {
     if (!teams.length) return null;
@@ -136,8 +141,11 @@ export default function TeamLeaderDashboard({
             </button>
             <div className="dashboard-title-row">
               <h1 className="dashboard-title">Team Selection Dashboard</h1>
-              {IS_PREVIEW_MODE && (
+              {!isLiveBackend && IS_PREVIEW_MODE && (
                 <span className="preview-mode-pill">Preview · Local Data</span>
+              )}
+              {isLiveBackend && (
+                <span className="preview-mode-pill">Supabase Live</span>
               )}
             </div>
             <p className="dashboard-subtitle">
@@ -185,6 +193,21 @@ export default function TeamLeaderDashboard({
             </div>
 
             <div className="team-policy-toggles">
+              <span className="team-size-badge" style={{ alignSelf: 'center' }}>
+                {normalizeProjectDomain(activeTeam.projectDomain || activeTeam.domain)}
+              </span>
+
+              {onViewTeam && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => onViewTeam(activeTeam)}
+                >
+                  <UsersIcon size={14} />
+                  <span>Team &amp; Members</span>
+                </button>
+              )}
+
               <label className="policy-toggle">
                 <input
                   type="checkbox"

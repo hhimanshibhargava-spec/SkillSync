@@ -1,7 +1,12 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ROLE_OPTIONS } from '../data/mockData';
-import { getTeamVacancy } from '../utils/teamUtils';
-import { CheckCircleIcon, PlusIcon, SearchIcon } from './Icons';
+import {
+  IDEA_DOMAINS,
+  getRoleSlotSummary,
+  getTeamVacancy,
+  normalizeProjectDomain,
+} from '../utils/teamUtils';
+import { CheckCircleIcon, PlusIcon, SearchIcon, UsersIcon } from './Icons';
 import './FindTeamsView.css';
 
 export default function FindTeamsView({
@@ -10,17 +15,54 @@ export default function FindTeamsView({
   applicantCountsByTeam = {},
   onToggleJoin,
   onReviewApplicants,
+  onViewTeam,
   onOpenCreateTeam,
   onBackHome,
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRole, setSelectedRole] = useState('All');
+  const [selectedDomain, setSelectedDomain] = useState('All');
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
+  // Combine standard roles + any organizer-defined custom roles across teams
+  const roleFilterOptions = useMemo(() => {
+    const customRoles = new Set();
+    for (const team of teams) {
+      for (const r of team.neededRoles ?? []) {
+        if (!ROLE_OPTIONS.some((std) => std.toLowerCase() === r.toLowerCase())) {
+          customRoles.add(r);
+        }
+      }
+    }
+    return ['All', ...ROLE_OPTIONS, ...customRoles];
+  }, [teams]);
+
+  // Combine standard domains + any custom domains created via "Other"
+  const domainFilterOptions = useMemo(() => {
+    const extras = new Set();
+    for (const team of teams) {
+      const dom = normalizeProjectDomain(team.projectDomain || team.domain);
+      if (dom && !IDEA_DOMAINS.includes(dom)) {
+        extras.add(dom);
+      }
+    }
+    return ['All', ...IDEA_DOMAINS.filter((d) => d !== 'Other'), ...extras];
+  }, [teams]);
+
   const filteredTeams = teams.filter((team) => {
+    const teamDomain = normalizeProjectDomain(team.projectDomain || team.domain);
+    const matchesDomain =
+      selectedDomain === 'All' ||
+      teamDomain.toLowerCase() === selectedDomain.toLowerCase();
+
+    if (!matchesDomain) return false;
+
     const matchesRole =
-      selectedRole === 'All' || team.neededRoles.includes(selectedRole);
+      selectedRole === 'All' ||
+      (team.neededRoles ?? []).some(
+        (r) => r.toLowerCase() === selectedRole.toLowerCase()
+      );
 
     if (!matchesRole) return false;
     if (!normalizedQuery) return true;
@@ -28,6 +70,7 @@ export default function FindTeamsView({
     const haystack = [
       team.name,
       team.hackathon,
+      teamDomain,
       team.description,
       ...team.skills,
       ...team.neededRoles,
@@ -52,8 +95,8 @@ export default function FindTeamsView({
             </button>
             <h1 className="find-teams-title">Find Your Hackathon Team</h1>
             <p className="find-teams-subtitle">
-              Browse open student squads looking for complementary skills and
-              send a request to join.
+              Discover teams by project domain, required roles (including custom
+              roles), and open capacity.
             </p>
           </div>
           <button
@@ -67,20 +110,39 @@ export default function FindTeamsView({
         </div>
 
         <div className="find-teams-controls">
-          <div className="search-input-wrap">
-            <SearchIcon size={18} />
-            <input
-              type="search"
-              className="search-input"
-              placeholder="Search by team, hackathon, skill (e.g. React, Python)..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              aria-label="Search teams"
-            />
+          <div className="find-teams-filter-bar">
+            <div className="search-input-wrap">
+              <SearchIcon size={18} />
+              <input
+                type="search"
+                className="search-input"
+                placeholder="Search by team, domain, hackathon, skill, or role..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Search teams"
+              />
+            </div>
+
+            <select
+              className="form-select domain-filter-select"
+              value={selectedDomain}
+              onChange={(e) => setSelectedDomain(e.target.value)}
+              aria-label="Filter by project domain"
+            >
+              {domainFilterOptions.map((domain) => (
+                <option key={domain} value={domain}>
+                  {domain === 'All' ? 'All Project Domains' : domain}
+                </option>
+              ))}
+            </select>
           </div>
 
-          <div className="role-filter-row" role="group" aria-label="Filter by needed role">
-            {['All', ...ROLE_OPTIONS].map((role) => (
+          <div
+            className="role-filter-row"
+            role="group"
+            aria-label="Filter by needed role"
+          >
+            {roleFilterOptions.map((role) => (
               <button
                 key={role}
                 type="button"
@@ -100,7 +162,7 @@ export default function FindTeamsView({
             <h3>No matching teams found</h3>
             <p>
               Try clearing your filters or create a new team for your hackathon
-              idea.
+              domain.
             </p>
             <div className="empty-actions">
               <button
@@ -109,6 +171,7 @@ export default function FindTeamsView({
                 onClick={() => {
                   setSearchQuery('');
                   setSelectedRole('All');
+                  setSelectedDomain('All');
                 }}
               >
                 Reset Filters
@@ -128,6 +191,10 @@ export default function FindTeamsView({
               const hasJoined = joinedTeamIds.includes(team.id);
               const { currentMembers, maxMembers, spotsLeft, isFull } =
                 getTeamVacancy(team);
+              const roleSlots = getRoleSlotSummary(team);
+              const displayDomain = normalizeProjectDomain(
+                team.projectDomain || team.domain
+              );
 
               return (
                 <article key={team.id} className="team-card">
@@ -135,6 +202,7 @@ export default function FindTeamsView({
                     <div>
                       <p className="team-hackathon">{team.hackathon}</p>
                       <h2 className="team-name">{team.name}</h2>
+                      <span className="team-domain-pill">{displayDomain}</span>
                     </div>
                     <div className="team-card-badges">
                       <span className="team-size-badge">
@@ -146,14 +214,29 @@ export default function FindTeamsView({
                     </div>
                   </div>
 
-                  <p className="team-description">{team.description}</p>
+                  {team.shareIdeaPublicly && team.description ? (
+                    <p className="team-description">{team.description}</p>
+                  ) : (
+                    <p className="team-description">
+                      Focusing on <strong>{displayDomain}</strong>. View team
+                      details to inspect existing members, skills, and open role
+                      requirements.
+                    </p>
+                  )}
 
                   <div className="team-meta-block">
                     <span className="team-meta-label">Looking for:</span>
                     <div className="team-badges">
-                      {team.neededRoles.map((role) => (
-                        <span key={role} className="needed-role-badge">
-                          {role}
+                      {roleSlots.map((slot) => (
+                        <span
+                          key={slot.id || slot.role}
+                          className={`needed-role-badge ${
+                            slot.isCustom ? 'is-custom' : ''
+                          }`}
+                          title={slot.description || undefined}
+                        >
+                          {slot.role}
+                          {slot.slots > 1 ? ` · ${slot.open} open` : ''}
                         </span>
                       ))}
                     </div>
@@ -193,13 +276,23 @@ export default function FindTeamsView({
                         : `${spotsLeft} ${spotsLeft === 1 ? 'spot' : 'spots'} left`}
                     </span>
                     <div className="team-card-actions">
+                      {onViewTeam && (
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => onViewTeam(team)}
+                        >
+                          <UsersIcon size={14} />
+                          <span>View Team</span>
+                        </button>
+                      )}
                       {onReviewApplicants && (
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"
                           onClick={() => onReviewApplicants(team.id)}
                         >
-                          Review Applicants ({applicantCountsByTeam[team.id] ?? 0})
+                          Applicants ({applicantCountsByTeam[team.id] ?? 0})
                         </button>
                       )}
                       <button

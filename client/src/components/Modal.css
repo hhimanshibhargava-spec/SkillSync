@@ -12,7 +12,7 @@
 
 .modal-panel {
   width: 100%;
-  max-width: 520px;
+  max-width: 560px;
   max-height: 90vh;
   overflow-y: auto;
   background-color: #ffffff;
@@ -20,6 +20,266 @@
   border-radius: var(--radius-lg);
   padding: 28px;
   box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.22);
+}
+
+.modal-panel-lg {
+  max-width: 680px;
+}
+
+.form-required {
+  color: #dc2626;
+  margin-left: 2px;
+}
+
+.form-hint {
+  font-size: 0.77rem;
+  color: var(--navy-500);
+  line-height: 1.4;
+}
+
+.form-hint.is-error {
+  color: #dc2626;
+  font-weight: 500;
+}
+
+.form-hint.is-success {
+  color: #047857;
+  font-weight: 500;
+}
+
+.form-input.has-error,
+.form-select.has-error,
+.form-textarea.has-error {
+  border-color: #f87171;
+  background-color: #fffafa;
+}
+
+.form-input.has-error:focus,
+.form-select.has-error:focus,
+.form-textarea.has-error:focus {
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.2);
+}
+
+/* Resume PDF Upload Control */
+.resume-upload-box {
+  border: 1.5px dashed var(--border-light);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.resume-upload-box.has-file {
+  border-style: solid;
+  border-color: var(--ice-200);
+  background-color: var(--ice-50);
+}
+
+.resume-upload-box.has-error {
+  border-color: #f87171;
+  background-color: #fef2f2;
+}
+
+.resume-upload-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.resume-file-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.resume-file-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background-color: #ffffff;
+  border: 1px solid var(--border-light);
+  color: var(--steel-700);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.resume-file-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.resume-file-name {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--navy-900);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.resume-file-sub {
+  font-size: 0.75rem;
+  color: var(--navy-500);
+}
+
+.resume-upload-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.resume-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background-color: var(--border-light);
+  overflow: hidden;
+}
+
+.resume-progress-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--gradient-arctic);
+  transition: width 0.25s ease;
+}
+
+.form-success {
+  font-size: 0.84rem;
+  color: #065f46;
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+}
+
+.form-warning {
+  font-size: 0.84rem;
+  color: #92400e;
+  background-color: #fffbeb;
+  border: 1px solid #fde68a;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+}
+
+/* Custom Role Builder */
+.custom-role-add-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.custom-role-add-row .form-input {
+  flex: 1;
+}
+
+.role-builder-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.role-builder-item {
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.role-builder-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.role-builder-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.role-builder-name-input {
+  padding: 6px 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  max-width: 240px;
+}
+
+.role-type-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background-color: var(--ice-100);
+  color: var(--steel-700);
+  border: 1px solid var(--ice-200);
+  white-space: nowrap;
+}
+
+.role-type-badge.is-custom {
+  background-color: #f0fdf4;
+  color: #166534;
+  border-color: #bbf7d0;
+}
+
+.role-builder-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.role-openings-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--navy-700);
+  white-space: nowrap;
+}
+
+.role-openings-input {
+  width: 64px;
+  padding: 5px 8px;
+  font-size: 0.86rem;
+  text-align: center;
+}
+
+.role-builder-desc {
+  padding: 7px 10px;
+  font-size: 0.83rem;
+}
+
+.role-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--navy-600);
+  padding: 6px 10px;
+  background-color: var(--ice-50);
+  border: 1px solid var(--ice-200);
+  border-radius: var(--radius-sm);
 }
 
 .modal-header {

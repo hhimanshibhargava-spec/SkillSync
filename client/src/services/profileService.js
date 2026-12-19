@@ -115,7 +115,8 @@ export function mapDbProfileToUser(row, fallbackAuthUser = null) {
     portfolioLinks: cleanPortfolioLinks(row?.portfolio_links),
     githubUsername: String(row?.github_username ?? '').trim().replace(/^@/, ''),
     linkedinUrl: row?.linkedin_url ?? '',
-    cvStoragePath: row?.cv_storage_path ?? '',
+    cvStoragePath: row?.cv_storage_path ?? row?.resume_path ?? '',
+    resumePath: row?.resume_path ?? row?.cv_storage_path ?? '',
     cvFileName: row?.cv_file_name ?? '',
     cvFileSize: row?.cv_file_size ?? 0,
     cvUpdatedAt: row?.cv_updated_at ?? null,
@@ -184,7 +185,8 @@ export function mapUserToDbProfile(profile) {
       .trim()
       .replace(/^@/, ''),
     linkedin_url: normalizeLinkedInUrl(profile.linkedinUrl) || null,
-    cv_storage_path: profile.cvStoragePath || null,
+    cv_storage_path: profile.cvStoragePath || profile.resumePath || null,
+    resume_path: profile.resumePath || profile.cvStoragePath || null,
     cv_file_name: profile.cvFileName || null,
     cv_file_size: Number(profile.cvFileSize) || null,
     cv_updated_at: profile.cvUpdatedAt || null,
@@ -297,4 +299,40 @@ export async function updateUserProfile(userId, profileUpdates) {
   }
 
   return mapDbProfileToUser(data);
+}
+
+/**
+ * Search registered user profiles (respecting RLS visibility) for starting
+ * direct conversations or inspecting teammate details.
+ */
+export async function searchRegisteredProfiles(query = '', excludeUserId = null) {
+  if (!isSupabaseConfigured || !supabase) {
+    return null;
+  }
+
+  let req = supabase
+    .from('profiles')
+    .select(
+      'id, full_name, email, avatar_url, college, branch_course, location, bio, preferred_role, preferred_roles, experience_level, skills, linkedin_url, cv_storage_path, resume_path, cv_file_name, cv_file_size, github_username, privacy_settings'
+    )
+    .limit(40);
+
+  if (excludeUserId) {
+    req = req.neq('id', excludeUserId);
+  }
+
+  const trimmed = String(query ?? '').trim();
+  if (trimmed) {
+    const escaped = trimmed.replace(/[%_,]/g, '');
+    if (escaped) {
+      req = req.or(`full_name.ilike.%${escaped}%,preferred_role.ilike.%${escaped}%,college.ilike.%${escaped}%`);
+    }
+  }
+
+  const { data, error } = await req;
+  if (error) {
+    throw new Error(error.message || 'Failed to search user profiles.');
+  }
+
+  return (data ?? []).map((row) => mapDbProfileToUser(row));
 }

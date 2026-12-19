@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AVAILABILITY_WINDOWS,
   EXPERIENCE_LEVELS,
@@ -7,7 +7,25 @@ import {
   TIMEZONE_OPTIONS,
   WORK_MODES,
 } from '../data/mockData';
-import { CloseIcon } from './Icons';
+import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
+import { fetchUserProfile, updateUserProfile } from '../services/profileService';
+import {
+  formatFileSize,
+  uploadResumePdf,
+  validateCvFile,
+} from '../services/storageService';
+import {
+  DEFAULT_PRIVACY_SETTINGS,
+  normalizeLinkedInUrl,
+  validateLinkedInUrl,
+} from '../utils/privacyUtils';
+import {
+  CloseIcon,
+  FileTextIcon,
+  LinkedInIcon,
+  TrashIcon,
+  UploadIcon,
+} from './Icons';
 import './Modal.css';
 
 function detectDefaultTimezone() {
@@ -22,8 +40,11 @@ function detectDefaultTimezone() {
 export default function AuthModal({ initialMode = 'login', onClose, onAuthSuccess }) {
   const [mode, setMode] = useState(initialMode);
   const [name, setName] = useState('');
+  const [college, setCollege] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [linkedinUrl, setLinkedinUrl] = useState('');
+  const [linkedinError, setLinkedinError] = useState('');
   const [role, setRole] = useState('Frontend');
   const [experienceLevel, setExperienceLevel] = useState('Intermediate');
   const [selectedSkills, setSelectedSkills] = useState(['React', 'Python']);
@@ -34,15 +55,26 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthSucces
   const [timezone, setTimezone] = useState(detectDefaultTimezone);
   const [workMode, setWorkMode] = useState('Hybrid');
   const [readyToCommit, setReadyToCommit] = useState(false);
+
+  // Resume PDF Upload state
+  const fileInputRef = useRef(null);
+  const [resumeFile, setResumeFile] = useState(null);
+  const [resumeError, setResumeError] = useState('');
+  const [resumeProgress, setResumeProgress] = useState(0);
+  const [resumeStatus, setResumeStatus] = useState(''); // '' | 'uploading' | 'success' | 'warning'
+  const [resumeStatusMsg, setResumeStatusMsg] = useState('');
+
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [infoMessage, setInfoMessage] = useState('');
 
   useEffect(() => {
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape' && !submitting) onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  }, [onClose, submitting]);
 
   const toggleItem = (value, list, setList) => {
     if (list.includes(value)) {
@@ -52,8 +84,69 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthSucces
     }
   };
 
-  const handleSubmit = (event) => {
+  const handleLinkedInChange = (value) => {
+    setLinkedinUrl(value);
+    setError('');
+    if (value.trim()) {
+      setLinkedinError(validateLinkedInUrl(value, { required: true }));
+    } else {
+      setLinkedinError('');
+    }
+  };
+
+  const handleResumeSelect = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const validationErr = validateCvFile(file);
+    if (validationErr) {
+      setResumeError(validationErr);
+      setResumeFile(null);
+      setResumeStatus('');
+      setResumeStatusMsg('');
+      event.target.value = '';
+      return;
+    }
+    setResumeError('');
+    setResumeFile(file);
+    setResumeProgress(0);
+    setResumeStatus('');
+    setResumeStatusMsg('');
+    event.target.value = '';
+  };
+
+  const handleClearResume = () => {
+    setResumeFile(null);
+    setResumeError('');
+    setResumeProgress(0);
+    setResumeStatus('');
+    setResumeStatusMsg('');
+  };
+
+  const uploadWithTimeout = (userId, file, timeoutMs = 18000) => {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        reject(new Error('Resume upload timed out. Your profile is ready — you can retry uploading from your Profile page.'));
+      }, timeoutMs);
+
+      uploadResumePdf(userId, file, {
+        onProgress: (pct) => setResumeProgress(pct),
+      })
+        .then((res) => {
+          clearTimeout(timer);
+          resolve(res);
+        })
+        .catch((err) => {
+          clearTimeout(timer);
+          reject(err);
+        });
+    });
+  };
+
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    setError('');
+    setInfoMessage('');
+
     if (mode === 'register' && !name.trim()) {
       setError('Please enter your full name.');
       return;
@@ -67,24 +160,194 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthSucces
       return;
     }
 
+    if (mode === 'register') {
+      const liErr = validateLinkedInUrl(linkedinUrl, { required: true });
+      if (liErr) {
+        setLinkedinError(liErr);
+        setError(liErr);
+        return;
+      }
+      if (resumeFile) {
+        const fileErr = validateCvFile(resumeFile);
+        if (fileErr) {
+          setResumeError(fileErr);
+          setError(fileErr);
+          return;
+        }
+      }
+    }
+
+    const normalizedLinkedIn =
+      mode === 'register' ? normalizeLinkedInUrl(linkedinUrl) : '';
     const displayName =
       mode === 'register'
         ? name.trim()
         : email.split('@')[0].replace(/[._-]/g, ' ');
+    const formattedName =
+      displayName.charAt(0).toUpperCase() + displayName.slice(1);
 
-    onAuthSuccess({
-      name: displayName.charAt(0).toUpperCase() + displayName.slice(1),
-      email: email.trim(),
-      role: mode === 'register' ? role : 'Builder',
-      experienceLevel: mode === 'register' ? experienceLevel : 'Intermediate',
-      skills: mode === 'register' ? selectedSkills : [],
-      githubUsername: mode === 'register' ? githubUsername.trim().replace(/^@/, '') : '',
-      learningNote: mode === 'register' ? learningNote.trim() : '',
-      availabilityWindows: mode === 'register' ? availabilityWindows : [],
-      timezone: mode === 'register' && showAvailability ? timezone : '',
-      workMode: mode === 'register' && showAvailability ? workMode : '',
-      readyToCommit: mode === 'register' ? readyToCommit : false,
-    });
+    setSubmitting(true);
+
+    try {
+      if (isSupabaseConfigured && supabase) {
+        if (mode === 'login') {
+          const { data, error: signInErr } =
+            await supabase.auth.signInWithPassword({
+              email: email.trim(),
+              password,
+            });
+          if (signInErr) {
+            throw new Error(signInErr.message || 'Unable to sign in.');
+          }
+          const profile = await fetchUserProfile(data.user);
+          onAuthSuccess(profile);
+          return;
+        }
+
+        // Registration flow with Supabase Auth
+        const { data: signUpData, error: signUpErr } =
+          await supabase.auth.signUp({
+            email: email.trim(),
+            password,
+            options: {
+              data: {
+                full_name: formattedName,
+                college: college.trim(),
+                preferred_role: role,
+                preferred_roles: [role],
+                experience_level: experienceLevel,
+                skills: selectedSkills,
+                github_username: githubUsername.trim().replace(/^@/, ''),
+                linkedin_url: normalizedLinkedIn,
+                learning_note: learningNote.trim(),
+                availability_windows: availabilityWindows,
+                timezone: showAvailability ? timezone : '',
+                work_mode: showAvailability ? workMode : '',
+                ready_to_commit: readyToCommit,
+                privacy_settings: DEFAULT_PRIVACY_SETTINGS,
+              },
+            },
+          });
+
+        if (signUpErr) {
+          throw new Error(signUpErr.message || 'Registration failed.');
+        }
+
+        const authUser = signUpData?.user;
+        if (!authUser) {
+          throw new Error('Could not create user account.');
+        }
+
+        // If email confirmation is enabled and no session was issued yet:
+        if (!signUpData?.session) {
+          setInfoMessage(
+            resumeFile
+              ? 'Account created! Please confirm your email to activate your session, then sign in to finish uploading your resume from your Profile.'
+              : 'Account created! Please check your email inbox to confirm your account, then sign in.'
+          );
+          setSubmitting(false);
+          return;
+        }
+
+        // Create/update profile FIRST so slow resume upload never blocks registration
+        let userProfile = await updateUserProfile(authUser.id, {
+          name: formattedName,
+          email: email.trim(),
+          college: college.trim(),
+          role,
+          preferredRoles: [role],
+          experienceLevel,
+          skills: selectedSkills,
+          githubUsername: githubUsername.trim().replace(/^@/, ''),
+          linkedinUrl: normalizedLinkedIn,
+          learningNote: learningNote.trim(),
+          availabilityWindows,
+          timezone: showAvailability ? timezone : '',
+          workMode: showAvailability ? workMode : '',
+          readyToCommit,
+          privacySettings: DEFAULT_PRIVACY_SETTINGS,
+        });
+
+        let resumeWarning = '';
+        if (resumeFile) {
+          setResumeStatus('uploading');
+          setResumeStatusMsg('Uploading PDF resume securely...');
+          try {
+            const uploaded = await uploadWithTimeout(authUser.id, resumeFile);
+            userProfile = await updateUserProfile(authUser.id, {
+              ...userProfile,
+              cvStoragePath: uploaded.storagePath,
+              resumePath: uploaded.storagePath,
+              cvFileName: uploaded.fileName,
+              cvFileSize: uploaded.fileSize,
+              cvUpdatedAt: uploaded.updatedAt,
+            });
+            setResumeStatus('success');
+            setResumeStatusMsg('Resume uploaded securely to private storage.');
+          } catch (uploadErr) {
+            setResumeStatus('warning');
+            resumeWarning =
+              uploadErr?.message ||
+              'Resume upload did not finish in time. You can upload it anytime from your Profile.';
+            setResumeStatusMsg(resumeWarning);
+          }
+        }
+
+        onAuthSuccess(userProfile, resumeWarning ? { warning: resumeWarning } : undefined);
+        return;
+      }
+
+      // Local preview mode fallback (when Supabase env vars are not configured)
+      let resumeMeta = {};
+      if (mode === 'register' && resumeFile) {
+        setResumeStatus('uploading');
+        setResumeStatusMsg('Processing PDF resume...');
+        try {
+          const uploaded = await uploadWithTimeout('local-user', resumeFile);
+          resumeMeta = {
+            cvStoragePath: uploaded.storagePath,
+            resumePath: uploaded.storagePath,
+            cvFileName: uploaded.fileName,
+            cvFileSize: uploaded.fileSize,
+            cvUpdatedAt: uploaded.updatedAt,
+            cvPreviewUrl: uploaded.previewUrl,
+          };
+          setResumeStatus('success');
+          setResumeStatusMsg('Resume attached for local preview.');
+        } catch (uploadErr) {
+          setResumeStatus('warning');
+          setResumeStatusMsg(uploadErr?.message || 'Could not attach resume.');
+        }
+      }
+
+      onAuthSuccess({
+        id: `local-${Date.now()}`,
+        name: formattedName,
+        email: email.trim(),
+        college: mode === 'register' ? college.trim() : '',
+        role: mode === 'register' ? role : 'Builder',
+        preferredRoles: mode === 'register' ? [role] : ['Builder'],
+        experienceLevel: mode === 'register' ? experienceLevel : 'Intermediate',
+        skills: mode === 'register' ? selectedSkills : [],
+        githubUsername:
+          mode === 'register' ? githubUsername.trim().replace(/^@/, '') : '',
+        linkedinUrl: normalizedLinkedIn,
+        learningNote: mode === 'register' ? learningNote.trim() : '',
+        availabilityWindows: mode === 'register' ? availabilityWindows : [],
+        timezone: mode === 'register' && showAvailability ? timezone : '',
+        workMode: mode === 'register' && showAvailability ? workMode : '',
+        readyToCommit: mode === 'register' ? readyToCommit : false,
+        privacySettings: {
+          ...DEFAULT_PRIVACY_SETTINGS,
+          showCvToLeaders: Boolean(resumeMeta.cvStoragePath),
+        },
+        ...resumeMeta,
+      });
+    } catch (err) {
+      setError(err?.message || 'Something went wrong. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -94,10 +357,10 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthSucces
       aria-modal="true"
       aria-labelledby="auth-modal-title"
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && !submitting) onClose();
       }}
     >
-      <div className="modal-panel">
+      <div className={`modal-panel ${mode === 'register' ? 'modal-panel-lg' : ''}`}>
         <div className="modal-header">
           <div>
             <h2 id="auth-modal-title" className="modal-title">
@@ -105,8 +368,8 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthSucces
             </h2>
             <p className="modal-subtitle">
               {mode === 'login'
-                ? 'Sign in to manage your hackathon squads and invitations.'
-                : 'Set your preferred role so compatible teams can find you.'}
+                ? 'Sign in to manage your hackathon squads, roles, and messages.'
+                : 'Add your LinkedIn profile, optional PDF resume, and preferred role so teams can trust and match with you.'}
             </p>
           </div>
           <button
@@ -114,6 +377,7 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthSucces
             className="modal-close-btn"
             onClick={onClose}
             aria-label="Close modal"
+            disabled={submitting}
           >
             <CloseIcon size={18} />
           </button>
@@ -130,6 +394,7 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthSucces
             onClick={() => {
               setMode('login');
               setError('');
+              setInfoMessage('');
             }}
           >
             Login
@@ -144,6 +409,7 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthSucces
             onClick={() => {
               setMode('register');
               setError('');
+              setInfoMessage('');
             }}
           >
             Register
@@ -156,62 +422,220 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthSucces
           aria-labelledby={mode === 'login' ? 'auth-tab-login' : 'auth-tab-register'}
           className="modal-form"
           onSubmit={handleSubmit}
+          noValidate
         >
           {mode === 'register' && (
-            <div className="form-field">
-              <label className="form-label" htmlFor="auth-name">
-                Full Name
-              </label>
-              <input
-                id="auth-name"
-                type="text"
-                className="form-input"
-                placeholder="e.g. Alex Rivera"
-                value={name}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  setError('');
-                }}
-              />
+            <div className="form-row-2">
+              <div className="form-field">
+                <label className="form-label" htmlFor="auth-name">
+                  Full Name<span className="form-required">*</span>
+                </label>
+                <input
+                  id="auth-name"
+                  type="text"
+                  className="form-input"
+                  placeholder="e.g. Alex Rivera"
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setError('');
+                  }}
+                  required
+                />
+              </div>
+
+              <div className="form-field">
+                <label className="form-label" htmlFor="auth-college">
+                  College / University
+                </label>
+                <input
+                  id="auth-college"
+                  type="text"
+                  className="form-input"
+                  placeholder="e.g. IIT Delhi / MIT"
+                  value={college}
+                  onChange={(e) => setCollege(e.target.value)}
+                />
+              </div>
             </div>
           )}
 
-          <div className="form-field">
-            <label className="form-label" htmlFor="auth-email">
-              Student Email
-            </label>
-            <input
-              id="auth-email"
-              type="email"
-              className="form-input"
-              placeholder="alex@university.edu"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                setError('');
-              }}
-            />
-          </div>
+          <div className={mode === 'register' ? 'form-row-2' : 'form-field'}>
+            <div className="form-field">
+              <label className="form-label" htmlFor="auth-email">
+                Student Email<span className="form-required">*</span>
+              </label>
+              <input
+                id="auth-email"
+                type="email"
+                className="form-input"
+                placeholder="alex@university.edu"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setError('');
+                }}
+                required
+              />
+            </div>
 
-          <div className="form-field">
-            <label className="form-label" htmlFor="auth-password">
-              Password
-            </label>
-            <input
-              id="auth-password"
-              type="password"
-              className="form-input"
-              placeholder="At least 6 characters"
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                setError('');
-              }}
-            />
+            <div className="form-field">
+              <label className="form-label" htmlFor="auth-password">
+                Password<span className="form-required">*</span>
+              </label>
+              <input
+                id="auth-password"
+                type="password"
+                className="form-input"
+                placeholder="At least 6 characters"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setError('');
+                }}
+                required
+              />
+            </div>
           </div>
 
           {mode === 'register' && (
             <>
+              {/* Mandatory LinkedIn Profile URL */}
+              <div className="form-field">
+                <label
+                  className="form-label"
+                  htmlFor="auth-linkedin"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                >
+                  <LinkedInIcon size={14} />
+                  <span>
+                    LinkedIn Profile URL<span className="form-required">*</span>
+                  </span>
+                </label>
+                <input
+                  id="auth-linkedin"
+                  type="url"
+                  className={`form-input ${linkedinError ? 'has-error' : ''}`}
+                  placeholder="https://www.linkedin.com/in/your-name"
+                  value={linkedinUrl}
+                  onChange={(e) => handleLinkedInChange(e.target.value)}
+                  onBlur={() =>
+                    setLinkedinError(validateLinkedInUrl(linkedinUrl, { required: true }))
+                  }
+                  aria-invalid={Boolean(linkedinError)}
+                  aria-describedby="auth-linkedin-help"
+                  required
+                />
+                {linkedinError ? (
+                  <span id="auth-linkedin-help" className="form-hint is-error">
+                    {linkedinError}
+                  </span>
+                ) : (
+                  <span id="auth-linkedin-help" className="form-hint">
+                    Required. Displayed on your public profile and to teammates.
+                  </span>
+                )}
+              </div>
+
+              {/* Resume PDF Upload */}
+              <div className="form-field">
+                <label className="form-label" htmlFor="auth-resume-input">
+                  Upload Resume (PDF)
+                </label>
+                <input
+                  ref={fileInputRef}
+                  id="auth-resume-input"
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  onChange={handleResumeSelect}
+                  style={{ display: 'none' }}
+                />
+
+                <div
+                  className={`resume-upload-box ${resumeFile ? 'has-file' : ''} ${
+                    resumeError ? 'has-error' : ''
+                  }`}
+                >
+                  <div className="resume-upload-row">
+                    <div className="resume-file-meta">
+                      <span className="resume-file-icon" aria-hidden="true">
+                        <FileTextIcon size={17} />
+                      </span>
+                      <div className="resume-file-text">
+                        {resumeFile ? (
+                          <>
+                            <span className="resume-file-name" title={resumeFile.name}>
+                              {resumeFile.name}
+                            </span>
+                            <span className="resume-file-sub">
+                              {formatFileSize(resumeFile.size)} · PDF · Stored privately
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="resume-file-name">
+                              No file selected (optional)
+                            </span>
+                            <span className="resume-file-sub">
+                              PDF only · Max 5 MB · Private access via signed URLs
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="resume-upload-actions">
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={submitting}
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        <UploadIcon size={14} />
+                        <span>{resumeFile ? 'Replace' : 'Choose PDF'}</span>
+                      </button>
+                      {resumeFile && (
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          disabled={submitting}
+                          onClick={handleClearResume}
+                          aria-label="Remove selected resume"
+                        >
+                          <TrashIcon size={14} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {resumeStatus === 'uploading' && (
+                    <div className="resume-progress-track" aria-label="Upload progress">
+                      <div
+                        className="resume-progress-fill"
+                        style={{ width: `${resumeProgress}%` }}
+                      />
+                    </div>
+                  )}
+
+                  {resumeError && (
+                    <span className="form-hint is-error">{resumeError}</span>
+                  )}
+                  {resumeStatusMsg && !resumeError && (
+                    <span
+                      className={`form-hint ${
+                        resumeStatus === 'success'
+                          ? 'is-success'
+                          : resumeStatus === 'warning'
+                            ? 'is-error'
+                            : ''
+                      }`}
+                    >
+                      {resumeStatusMsg}
+                    </span>
+                  )}
+                </div>
+              </div>
+
               <div className="form-row-2">
                 <div className="form-field">
                   <label className="form-label" htmlFor="auth-role">
@@ -251,7 +675,7 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthSucces
               </div>
 
               <div className="form-field">
-                <span className="form-label">Skills (select any)</span>
+                <span className="form-label">Technical Skills (select any)</span>
                 <div className="chip-selector">
                   {SKILL_SUGGESTIONS.map((skill) => (
                     <button
@@ -270,32 +694,34 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthSucces
                 </div>
               </div>
 
-              <div className="form-field">
-                <label className="form-label" htmlFor="auth-github">
-                  GitHub Username (optional — supporting evidence only)
-                </label>
-                <input
-                  id="auth-github"
-                  type="text"
-                  className="form-input"
-                  placeholder="e.g. alexrivera"
-                  value={githubUsername}
-                  onChange={(e) => setGithubUsername(e.target.value)}
-                />
-              </div>
+              <div className="form-row-2">
+                <div className="form-field">
+                  <label className="form-label" htmlFor="auth-github">
+                    GitHub Username (optional)
+                  </label>
+                  <input
+                    id="auth-github"
+                    type="text"
+                    className="form-input"
+                    placeholder="e.g. alexrivera"
+                    value={githubUsername}
+                    onChange={(e) => setGithubUsername(e.target.value)}
+                  />
+                </div>
 
-              <div className="form-field">
-                <label className="form-label" htmlFor="auth-learning-note">
-                  Willingness to learn / note for team leads (optional)
-                </label>
-                <input
-                  id="auth-learning-note"
-                  type="text"
-                  className="form-input"
-                  placeholder="e.g. Excited to learn FastAPI or mentor a beginner"
-                  value={learningNote}
-                  onChange={(e) => setLearningNote(e.target.value)}
-                />
+                <div className="form-field">
+                  <label className="form-label" htmlFor="auth-learning-note">
+                    Note for team leads (optional)
+                  </label>
+                  <input
+                    id="auth-learning-note"
+                    type="text"
+                    className="form-input"
+                    placeholder="e.g. Excited to build with FastAPI"
+                    value={learningNote}
+                    onChange={(e) => setLearningNote(e.target.value)}
+                  />
+                </div>
               </div>
 
               <button
@@ -393,23 +819,33 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthSucces
             </>
           )}
 
-          {error && <p className="form-error">{error}</p>}
+          {error && <p className="form-error" role="alert">{error}</p>}
+          {infoMessage && <p className="form-success" role="status">{infoMessage}</p>}
 
           <div className="modal-actions">
             <button
               type="button"
               className="btn btn-secondary"
               onClick={onClose}
+              disabled={submitting}
             >
               Cancel
             </button>
-            <button type="submit" className="btn btn-primary">
-              {mode === 'login' ? 'Sign In' : 'Create Profile'}
+            <button type="submit" className="btn btn-primary" disabled={submitting}>
+              {submitting
+                ? mode === 'login'
+                  ? 'Signing in...'
+                  : 'Creating profile...'
+                : mode === 'login'
+                  ? 'Sign In'
+                  : 'Create Profile'}
             </button>
           </div>
 
           <p className="modal-note">
-            Local preview mode — no backend account required yet.
+            {isSupabaseConfigured
+              ? 'Secured by Supabase Auth & private Storage.'
+              : 'Preview mode — configure VITE_SUPABASE_URL & publishable key to enable live Supabase accounts.'}
           </p>
         </form>
       </div>

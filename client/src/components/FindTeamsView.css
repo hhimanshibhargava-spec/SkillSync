@@ -44,8 +44,47 @@
 .find-teams-controls {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   margin-bottom: 28px;
+}
+
+.find-teams-filter-bar {
+  display: grid;
+  grid-template-columns: 1fr 260px;
+  gap: 12px;
+  align-items: center;
+}
+
+.domain-filter-select {
+  height: 100%;
+  min-height: 46px;
+  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius-md);
+}
+
+.team-domain-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--steel-700);
+  background-color: var(--ice-100);
+  border: 1px solid var(--ice-200);
+  padding: 2px 9px;
+  border-radius: var(--radius-full);
+  margin-top: 6px;
+}
+
+.needed-role-badge.is-custom {
+  color: #166534;
+  background-color: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+@media (max-width: 720px) {
+  .find-teams-filter-bar {
+    grid-template-columns: 1fr;
+  }
 }
 
 .search-input-wrap {

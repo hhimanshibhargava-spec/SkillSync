@@ -48,9 +48,11 @@ export function isValidHttpUrl(url) {
   }
 }
 
-export function validateLinkedInUrl(url) {
+export function validateLinkedInUrl(url, { required = false } = {}) {
   const trimmed = String(url ?? '').trim();
-  if (!trimmed) return '';
+  if (!trimmed) {
+    return required ? 'LinkedIn Profile URL is required to register.' : '';
+  }
   let candidate = trimmed;
   if (!/^https?:\/\//i.test(candidate)) {
     candidate = `https://${candidate}`;
@@ -63,14 +65,18 @@ export function validateLinkedInUrl(url) {
       host !== 'www.linkedin.com' &&
       !host.endsWith('.linkedin.com')
     ) {
-      return 'LinkedIn URL must be a valid linkedin.com profile link.';
+      return 'LinkedIn URL must be a valid linkedin.com profile link (e.g. https://www.linkedin.com/in/your-name).';
     }
-    if (!parsed.pathname || parsed.pathname === '/') {
-      return 'Please include your full LinkedIn profile path (e.g. linkedin.com/in/your-name).';
+    const cleanPath = parsed.pathname.replace(/\/+$/, '');
+    if (!cleanPath || cleanPath === '/in' || cleanPath === '/pub') {
+      return 'Please include your full LinkedIn profile path (e.g. https://www.linkedin.com/in/your-name).';
+    }
+    if (!/^\/(in|pub)\/[a-zA-Z0-9_%-]{2,}/.test(cleanPath)) {
+      return 'Use your personal LinkedIn profile URL starting with linkedin.com/in/.';
     }
     return '';
   } catch {
-    return 'Please enter a valid LinkedIn profile URL.';
+    return 'Please enter a valid LinkedIn profile URL (e.g. https://www.linkedin.com/in/your-name).';
   }
 }
 

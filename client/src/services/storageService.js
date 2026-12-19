@@ -27,17 +27,40 @@ function sanitizeFileName(name) {
  * Falls back to a local browser object URL in unconfigured preview mode
  * so users can test upload, view, replace, and delete flows cleanly.
  */
-export async function uploadResumePdf(userId, file) {
+export async function uploadResumePdf(userId, file, { onProgress } = {}) {
   const validationError = validateCvFile(file);
   if (validationError) {
     throw new Error(validationError);
   }
 
+  onProgress?.(10);
+
+  // Verify PDF magic header when possible (prevents renamed non-PDF files)
+  if (typeof file.slice === 'function') {
+    try {
+      const headerBuffer = await file.slice(0, 5).arrayBuffer();
+      const headerText = new TextDecoder('ascii').decode(headerBuffer);
+      if (headerText && !headerText.startsWith('%PDF')) {
+        throw new Error('Selected file is not a valid PDF document.');
+      }
+    } catch (err) {
+      if (err?.message === 'Selected file is not a valid PDF document.') {
+        throw err;
+      }
+    }
+  }
+
   const cleanName = sanitizeFileName(file.name);
   const nowIso = new Date().toISOString();
 
+  onProgress?.(35);
+
   if (!isSupabaseConfigured || !supabase || !userId || String(userId).startsWith('local-')) {
+    await new Promise((resolve) => setTimeout(resolve, 180));
+    onProgress?.(75);
+    await new Promise((resolve) => setTimeout(resolve, 140));
     const objectUrl = URL.createObjectURL(file);
+    onProgress?.(100);
     return {
       storagePath: `local-preview/${userId || 'guest'}/${Date.now()}-${cleanName}`,
       fileName: file.name,
@@ -48,6 +71,7 @@ export async function uploadResumePdf(userId, file) {
     };
   }
 
+  onProgress?.(55);
   const storagePath = `${userId}/${Date.now()}-${cleanName}`;
   const { error } = await supabase.storage
     .from(CV_BUCKET)
@@ -57,9 +81,10 @@ export async function uploadResumePdf(userId, file) {
     });
 
   if (error) {
-    throw new Error(error.message || 'Failed to upload CV to Supabase Storage.');
+    throw new Error(error.message || 'Failed to upload PDF resume to Supabase Storage.');
   }
 
+  onProgress?.(100);
   return {
     storagePath,
     fileName: file.name,

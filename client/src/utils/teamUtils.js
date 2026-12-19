@@ -3,19 +3,52 @@ export const DEFAULT_TEAM_SIZE = 4;
 export const ABSOLUTE_FALLBACK_MAX_SIZE = 50; // Soft safety guard for accidental typos when no event cap exists
 
 export const IDEA_DOMAINS = [
-  'Healthcare',
-  'FinTech',
-  'EdTech',
-  'AI/ML',
-  'Sustainability',
+  'Artificial Intelligence / Machine Learning',
+  'Web Development',
+  'App Development',
+  'Blockchain / Web3',
   'Cybersecurity',
-  'Agriculture',
-  'Smart Cities',
-  'Web3 / Blockchain',
-  'Civic Tech',
-  'Developer Tools',
+  'Internet of Things (IoT)',
+  'Robotics and Automation',
+  'FinTech',
+  'Healthcare Technology',
+  'EdTech',
+  'Cloud Computing',
+  'Data Science',
+  'Game Development',
+  'AR / VR',
+  'Open Innovation',
   'Other',
 ];
+
+const LEGACY_DOMAIN_MAP = {
+  'ai/ml': 'Artificial Intelligence / Machine Learning',
+  'ai / ml': 'Artificial Intelligence / Machine Learning',
+  'artificial intelligence': 'Artificial Intelligence / Machine Learning',
+  'machine learning': 'Artificial Intelligence / Machine Learning',
+  healthcare: 'Healthcare Technology',
+  healthtech: 'Healthcare Technology',
+  'web3 / blockchain': 'Blockchain / Web3',
+  web3: 'Blockchain / Web3',
+  blockchain: 'Blockchain / Web3',
+  iot: 'Internet of Things (IoT)',
+  robotics: 'Robotics and Automation',
+  cloud: 'Cloud Computing',
+  sustainability: 'Open Innovation',
+  agriculture: 'Internet of Things (IoT)',
+  'smart cities': 'Internet of Things (IoT)',
+  'civic tech': 'Open Innovation',
+  'developer tools': 'Cloud Computing',
+};
+
+export function normalizeProjectDomain(domain = '') {
+  const trimmed = String(domain ?? '').trim();
+  if (!trimmed) return 'Open Innovation';
+  const exact = IDEA_DOMAINS.find((d) => d.toLowerCase() === trimmed.toLowerCase());
+  if (exact) return exact;
+  const mapped = LEGACY_DOMAIN_MAP[trimmed.toLowerCase()];
+  return mapped || trimmed;
+}
 
 export const PROFICIENCY_LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
 
@@ -80,20 +113,29 @@ function cleanList(values) {
 }
 
 export function normalizeRoleRequirement(req, index = 0) {
-  const role = String(req?.role ?? 'Member').trim() || 'Member';
-  const slotsRaw = Number(req?.slots ?? 1);
+  const role = String(req?.role ?? req?.role_name ?? req?.roleName ?? 'Member').trim() || 'Member';
+  const slotsRaw = Number(req?.slots ?? req?.openings ?? 1);
   const slots = Number.isInteger(slotsRaw) && slotsRaw >= 1 ? slotsRaw : 1;
+  const filledRaw = Number(req?.filledPositions ?? req?.filled_positions ?? 0);
+  const filledPositions = Number.isInteger(filledRaw) && filledRaw >= 0 ? filledRaw : 0;
   const minProficiency = PROFICIENCY_LEVELS.includes(req?.minProficiency)
     ? req.minProficiency
     : 'Intermediate';
 
   return {
-    id: req?.id || `req-${index}-${role.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+    id:
+      req?.id ||
+      req?.role_id ||
+      `req-${index}-${role.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
     role,
+    roleName: role,
     slots,
+    openings: slots,
+    filledPositions,
+    isCustom: Boolean(req?.isCustom ?? req?.is_custom ?? false),
     requiredSkills: cleanList(req?.requiredSkills ?? req?.required_skills),
     subSkills: cleanList(req?.subSkills ?? req?.sub_skills),
-    description: String(req?.description ?? '').trim(),
+    description: String(req?.description ?? req?.role_description ?? '').trim(),
     minProficiency,
     beginnersWelcome: req?.beginnersWelcome ?? req?.beginners_welcome ?? true,
     experienceRequirement: String(
@@ -108,19 +150,25 @@ export function normalizeRoleRequirement(req, index = 0) {
  */
 export function inferDomainFromHackathon(hackathon = '') {
   const text = String(hackathon).toLowerCase();
-  if (text.includes('health')) return 'Healthcare';
+  if (text.includes('health')) return 'Healthcare Technology';
   if (text.includes('fin')) return 'FinTech';
   if (text.includes('edtech') || text.includes('education')) return 'EdTech';
-  if (text.includes('sustain') || text.includes('climate') || text.includes('eco')) {
-    return 'Sustainability';
-  }
   if (text.includes('cyber') || text.includes('security')) return 'Cybersecurity';
-  if (text.includes('agri')) return 'Agriculture';
-  if (text.includes('city') || text.includes('urban') || text.includes('mobility')) {
-    return 'Smart Cities';
+  if (text.includes('web3') || text.includes('blockchain') || text.includes('crypto')) {
+    return 'Blockchain / Web3';
   }
-  if (text.includes('ai') || text.includes('ml')) return 'AI/ML';
-  return 'Other';
+  if (text.includes('iot') || text.includes('agri') || text.includes('city') || text.includes('mobility')) {
+    return 'Internet of Things (IoT)';
+  }
+  if (text.includes('robot') || text.includes('auto')) return 'Robotics and Automation';
+  if (text.includes('cloud') || text.includes('devops')) return 'Cloud Computing';
+  if (text.includes('data')) return 'Data Science';
+  if (text.includes('game')) return 'Game Development';
+  if (text.includes('ar') || text.includes('vr') || text.includes('xr')) return 'AR / VR';
+  if (text.includes('app') || text.includes('mobile')) return 'App Development';
+  if (text.includes('web')) return 'Web Development';
+  if (text.includes('ai') || text.includes('ml')) return 'Artificial Intelligence / Machine Learning';
+  return 'Open Innovation';
 }
 
 /**
@@ -136,7 +184,9 @@ export function normalizeTeam(rawTeam) {
     ? rawTeam.roleRequirements
     : Array.isArray(rawTeam.role_requirements)
       ? rawTeam.role_requirements
-      : [];
+      : Array.isArray(rawTeam.team_roles)
+        ? rawTeam.team_roles
+        : [];
 
   const roleRequirements = rawRequirements.map((req, idx) =>
     normalizeRoleRequirement(req, idx)
@@ -144,6 +194,8 @@ export function normalizeTeam(rawTeam) {
 
   const members = Array.isArray(rawTeam.members) ? rawTeam.members : [];
   const rawMax =
+    rawTeam.maximumTeamSize ??
+    rawTeam.maximum_team_size ??
     rawTeam.maxMembers ??
     rawTeam.max_members ??
     Math.max(DEFAULT_TEAM_SIZE, members.length + 1);
@@ -172,9 +224,10 @@ export function normalizeTeam(rawTeam) {
     ...roleRequirements.flatMap((r) => r.requiredSkills),
   ]);
 
-  const domain =
-    String(rawTeam.domain ?? '').trim() ||
-    inferDomainFromHackathon(rawTeam.hackathon);
+  const rawDomain = String(rawTeam.projectDomain ?? rawTeam.project_domain ?? rawTeam.domain ?? '').trim();
+  const domain = rawDomain
+    ? normalizeProjectDomain(rawDomain)
+    : inferDomainFromHackathon(rawTeam.hackathon);
 
   const shareIdeaPublicly = Boolean(
     rawTeam.shareIdeaPublicly ?? rawTeam.share_idea_publicly ?? false
@@ -185,13 +238,16 @@ export function normalizeTeam(rawTeam) {
     name: rawTeam.name ?? '',
     hackathon: rawTeam.hackathon ?? 'Open Hackathon · General Track',
     domain,
+    projectDomain: domain,
     shareIdeaPublicly,
     // Keep description as private owner note; UI only displays it publicly when shareIdeaPublicly === true
     description: rawTeam.description ?? '',
     privateIdeaNotes: rawTeam.privateIdeaNotes ?? rawTeam.description ?? '',
     membersCount,
     maxMembers,
+    maximumTeamSize: maxMembers,
     eventMaxMembers,
+    isFinalized: Boolean(rawTeam.isFinalized ?? rawTeam.is_finalized ?? false),
     neededRoles,
     roleRequirements,
     skills,
@@ -245,16 +301,48 @@ export function getRoleSlotSummary(team) {
     : [];
   const members = Array.isArray(team?.members) ? team.members : [];
 
-  return requirements.map((req) => {
-    const occupied = members.filter(
-      (m) => String(m.role ?? '').trim().toLowerCase() === req.role.toLowerCase()
+  const summary = requirements.map((req) => {
+    const roleLabel = req.role || req.roleName || 'Member';
+    const slots = Math.max(1, Number(req.slots ?? req.openings ?? 1));
+    const memberOccupied = members.filter(
+      (m) => String(m.role ?? m.preferredRole ?? '').trim().toLowerCase() === roleLabel.toLowerCase()
     ).length;
+    const occupied = Math.max(memberOccupied, Number(req.filledPositions ?? 0));
     return {
       ...req,
+      role: roleLabel,
+      slots,
+      openings: slots,
       occupied,
-      open: Math.max(0, req.slots - occupied),
+      open: Math.max(0, slots - occupied),
     };
   });
+
+  // Ensure any role listed in neededRoles without a roleRequirements entry is also shown
+  for (const neededRole of team?.neededRoles ?? []) {
+    const exists = summary.some(
+      (item) => item.role.toLowerCase() === String(neededRole).trim().toLowerCase()
+    );
+    if (!exists && String(neededRole).trim()) {
+      const occupied = members.filter(
+        (m) => String(m.role ?? '').trim().toLowerCase() === String(neededRole).trim().toLowerCase()
+      ).length;
+      summary.push({
+        id: `role-${String(neededRole).toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+        role: String(neededRole).trim(),
+        roleName: String(neededRole).trim(),
+        slots: 1,
+        openings: 1,
+        occupied,
+        open: Math.max(0, 1 - occupied),
+        isCustom: false,
+        requiredSkills: [],
+        description: '',
+      });
+    }
+  }
+
+  return summary;
 }
 
 /**
@@ -268,11 +356,14 @@ export function toSupabaseTeamPayload(team, createdBy = null) {
     name: normalized.name,
     hackathon: normalized.hackathon,
     domain: normalized.domain,
+    project_domain: normalized.projectDomain,
     share_idea_publicly: normalized.shareIdeaPublicly,
     description: normalized.description,
     members_count: membersCount,
     max_members: normalized.maxMembers,
+    maximum_team_size: normalized.maxMembers,
     event_max_members: normalized.eventMaxMembers,
+    is_finalized: normalized.isFinalized,
     needed_roles: normalized.neededRoles,
     skills: normalized.skills,
     custom_skills: normalized.customSkills,

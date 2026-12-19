@@ -250,11 +250,37 @@ export function evaluateApplicantForTeam(applicant, team) {
   const experienceLevel = applicant.experienceLevel ?? 'Intermediate';
   const isBeginner = experienceLevel === 'Beginner';
   const appliedRole = applicant.appliedRole ?? '';
+  const appliedRoleLower = normalizeText(appliedRole);
 
-  const teamRolesLower = (team.neededRoles ?? []).map(normalizeText);
-  const roleMatches = teamRolesLower.includes(normalizeText(appliedRole));
+  // Recognize both predefined roles and organizer-defined custom roles
+  const roleReqs = Array.isArray(team.roleRequirements) ? team.roleRequirements : [];
+  const teamRolesLower = [
+    ...new Set([
+      ...(team.neededRoles ?? []).map(normalizeText),
+      ...roleReqs.map((req) => normalizeText(req.role ?? req.roleName)),
+    ]),
+  ].filter(Boolean);
 
-  const teamSkills = team.skills ?? [];
+  const exactRoleMatch = appliedRoleLower && teamRolesLower.includes(appliedRoleLower);
+  const partialCustomRoleMatch =
+    !exactRoleMatch &&
+    appliedRoleLower &&
+    teamRolesLower.some(
+      (role) => role.includes(appliedRoleLower) || appliedRoleLower.includes(role)
+    );
+  const matchedRequirement = roleReqs.find((req) => {
+    const reqRole = normalizeText(req.role ?? req.roleName);
+    return reqRole && (reqRole === appliedRoleLower || reqRole.includes(appliedRoleLower) || appliedRoleLower.includes(reqRole));
+  });
+  const roleMatches = exactRoleMatch || partialCustomRoleMatch;
+
+  // Include role-specific required skills for custom roles alongside team skills
+  const teamSkills = [
+    ...new Set([
+      ...(team.skills ?? []),
+      ...(matchedRequirement?.requiredSkills ?? []),
+    ]),
+  ];
   const applicantSkills = applicant.skills ?? [];
   const skillEvidenceList = applicantSkills.map((skill) =>
     classifySkillEvidence(skill, applicant)
@@ -301,8 +327,8 @@ export function evaluateApplicantForTeam(applicant, team) {
     (e) => e.status === EVIDENCE_STATUS.CLAIMED_ONLY
   ).length;
 
-  // 1. Role Fit (0–25)
-  const roleScore = roleMatches ? 25 : 10;
+  // 1. Role Fit (0–25) — supports predefined and organizer-defined custom roles
+  const roleScore = exactRoleMatch ? 25 : partialCustomRoleMatch ? 21 : 10;
 
   // 2. Skill Overlap & Complementary Value (0–28)
   const overlapRatio =

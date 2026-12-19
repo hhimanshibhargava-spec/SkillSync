@@ -7,9 +7,11 @@ export default function Navbar({
   onNavigate,
   onOpenCreateTeam,
   onOpenAuth,
+  onOpenProfile,
   currentUser,
   onLogout,
   pendingApplicantsCount = 0,
+  unreadMessagesCount = 0,
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -72,6 +74,18 @@ export default function Navbar({
           </button>
           <button
             type="button"
+            className={`nav-link ${activeView === 'messages' ? 'is-active' : ''}`}
+            onClick={() => handleNavClick('messages')}
+          >
+            <span>Messages</span>
+            {unreadMessagesCount > 0 && (
+              <span className="nav-count-badge" aria-label={`${unreadMessagesCount} unread messages`}>
+                {unreadMessagesCount}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
             className="nav-link"
             onClick={handleCreateClick}
           >
@@ -82,13 +96,29 @@ export default function Navbar({
         <div className="navbar-actions">
           {currentUser ? (
             <div className="user-pill">
-              <span className="user-avatar" aria-hidden="true">
-                {currentUser.name?.charAt(0).toUpperCase() || '?'}
-              </span>
-              <div className="user-meta">
-                <span className="user-name">{currentUser.name}</span>
-                <span className="user-role">{currentUser.role}</span>
-              </div>
+              <button
+                type="button"
+                onClick={onOpenProfile}
+                title="View or edit your profile"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 9,
+                  background: 'none',
+                  border: 'none',
+                  padding: 0,
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                }}
+              >
+                <span className="user-avatar" aria-hidden="true">
+                  {currentUser.name?.charAt(0).toUpperCase() || '?'}
+                </span>
+                <div className="user-meta">
+                  <span className="user-name">{currentUser.name}</span>
+                  <span className="user-role">{currentUser.role}</span>
+                </div>
+              </button>
               <button
                 type="button"
                 className="btn-signout"
@@ -145,6 +175,13 @@ export default function Navbar({
             </button>
             <button
               type="button"
+              className={`mobile-nav-link ${activeView === 'messages' ? 'is-active' : ''}`}
+              onClick={() => handleNavClick('messages')}
+            >
+              Messages{unreadMessagesCount > 0 ? ` (${unreadMessagesCount})` : ''}
+            </button>
+            <button
+              type="button"
               className="mobile-nav-link"
               onClick={handleCreateClick}
             >
@@ -153,9 +190,24 @@ export default function Navbar({
             <div className="mobile-drawer-footer">
               {currentUser ? (
                 <div className="mobile-user-row">
-                  <span className="user-name">
-                    Signed in as {currentUser.name} ({currentUser.role})
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onOpenProfile?.();
+                    }}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: 0,
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                    }}
+                  >
+                    <span className="user-name">
+                      {currentUser.name} ({currentUser.role}) · Edit Profile
+                    </span>
+                  </button>
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
