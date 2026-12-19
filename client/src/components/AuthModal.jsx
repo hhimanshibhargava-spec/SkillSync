@@ -66,7 +66,6 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthSucces
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [infoMessage, setInfoMessage] = useState('');
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -145,7 +144,6 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthSucces
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError('');
-    setInfoMessage('');
 
     if (mode === 'register' && !name.trim()) {
       setError('Please enter your full name.');
@@ -230,6 +228,12 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthSucces
           });
 
         if (signUpErr) {
+          const msg = String(signUpErr.message || '').toLowerCase();
+          if (msg.includes('rate limit') || msg.includes('over_email_send_rate_limit')) {
+            throw new Error(
+              'Signup was blocked by Supabase email rate limiting. Turn off "Confirm email" in Supabase Dashboard → Authentication → Providers → Email to allow instant signup with no emails sent.'
+            );
+          }
           throw new Error(signUpErr.message || 'Registration failed.');
         }
 
@@ -238,15 +242,28 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthSucces
           throw new Error('Could not create user account.');
         }
 
-        // If email confirmation is enabled and no session was issued yet:
-        if (!signUpData?.session) {
-          setInfoMessage(
-            resumeFile
-              ? 'Account created! Please confirm your email to activate your session, then sign in to finish uploading your resume from your Profile.'
-              : 'Account created! Please check your email inbox to confirm your account, then sign in.'
-          );
-          setSubmitting(false);
-          return;
+        // Obtain a session immediately if signup did not already return one
+        let activeSession = signUpData?.session ?? null;
+        if (!activeSession) {
+          const { data: signInAfterSignUp, error: autoSignInErr } =
+            await supabase.auth.signInWithPassword({
+              email: email.trim(),
+              password,
+            });
+          if (autoSignInErr) {
+            const errMsg = String(autoSignInErr.message || '').toLowerCase();
+            if (errMsg.includes('confirm')) {
+              throw new Error(
+                'Email confirmation is still turned ON in Supabase. Disable "Confirm email" in Supabase Dashboard → Authentication → Providers → Email (no code change needed).'
+              );
+            }
+            throw new Error(autoSignInErr.message || 'Account created, but automatic sign-in failed.');
+          }
+          activeSession = signInAfterSignUp?.session ?? null;
+        }
+
+        if (!activeSession) {
+          throw new Error('Account created, but no active session was returned. Please try signing in.');
         }
 
         // Create/update profile FIRST so slow resume upload never blocks registration
@@ -394,7 +411,6 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthSucces
             onClick={() => {
               setMode('login');
               setError('');
-              setInfoMessage('');
             }}
           >
             Login
@@ -409,7 +425,6 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthSucces
             onClick={() => {
               setMode('register');
               setError('');
-              setInfoMessage('');
             }}
           >
             Register
@@ -820,7 +835,6 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthSucces
           )}
 
           {error && <p className="form-error" role="alert">{error}</p>}
-          {infoMessage && <p className="form-success" role="status">{infoMessage}</p>}
 
           <div className="modal-actions">
             <button
