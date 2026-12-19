@@ -66,6 +66,11 @@ export default function CreateTeamModal({ onClose, onCreateTeam, currentUser }) 
       return;
     }
 
+    if (selectedSkills.length === 0) {
+      setError('Select at least one skill for your tech stack.');
+      return;
+    }
+
     const leadName = currentUser ? currentUser.name : 'You (Team Lead)';
     const createdTeam = normalizeTeam({
       id: `team-${Date.now()}`,
@@ -75,7 +80,7 @@ export default function CreateTeamModal({ onClose, onCreateTeam, currentUser }) 
       membersCount: 1,
       maxMembers: Number(maxMembers),
       neededRoles,
-      skills: selectedSkills.length > 0 ? selectedSkills : ['React'],
+      skills: selectedSkills,
       matchScore: 95,
       lead: leadName,
       acceptsBeginners,
@@ -222,7 +227,7 @@ export default function CreateTeamModal({ onClose, onCreateTeam, currentUser }) 
           <div className="form-field">
             <span className="form-label">Key Tech Stack</span>
             <div className="chip-selector">
-              {SKILL_SUGGESTIONS.slice(0, 8).map((skill) => (
+              {SKILL_SUGGESTIONS.map((skill) => (
                 <button
                   key={skill}
                   type="button"

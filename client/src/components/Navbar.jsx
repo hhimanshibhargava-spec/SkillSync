@@ -83,7 +83,7 @@ export default function Navbar({
           {currentUser ? (
             <div className="user-pill">
               <span className="user-avatar" aria-hidden="true">
-                {currentUser.name.charAt(0).toUpperCase()}
+                {currentUser.name?.charAt(0).toUpperCase() || '?'}
               </span>
               <div className="user-meta">
                 <span className="user-name">{currentUser.name}</span>

@@ -209,3 +209,10 @@
     display: none;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .arctic-glyph,
+  .ice-particle {
+    animation: none;
+  }
+}

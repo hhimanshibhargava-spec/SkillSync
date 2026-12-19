@@ -121,9 +121,11 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthSucces
 
         <div className="auth-tabs" role="tablist">
           <button
+            id="auth-tab-login"
             type="button"
             role="tab"
             aria-selected={mode === 'login'}
+            aria-controls="auth-tabpanel"
             className={`auth-tab ${mode === 'login' ? 'is-active' : ''}`}
             onClick={() => {
               setMode('login');
@@ -133,9 +135,11 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthSucces
             Login
           </button>
           <button
+            id="auth-tab-register"
             type="button"
             role="tab"
             aria-selected={mode === 'register'}
+            aria-controls="auth-tabpanel"
             className={`auth-tab ${mode === 'register' ? 'is-active' : ''}`}
             onClick={() => {
               setMode('register');
@@ -146,7 +150,13 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthSucces
           </button>
         </div>
 
-        <form className="modal-form" onSubmit={handleSubmit}>
+        <form
+          id="auth-tabpanel"
+          role="tabpanel"
+          aria-labelledby={mode === 'login' ? 'auth-tab-login' : 'auth-tab-register'}
+          className="modal-form"
+          onSubmit={handleSubmit}
+        >
           {mode === 'register' && (
             <div className="form-field">
               <label className="form-label" htmlFor="auth-name">
@@ -243,7 +253,7 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthSucces
               <div className="form-field">
                 <span className="form-label">Skills (select any)</span>
                 <div className="chip-selector">
-                  {SKILL_SUGGESTIONS.slice(0, 8).map((skill) => (
+                  {SKILL_SUGGESTIONS.map((skill) => (
                     <button
                       key={skill}
                       type="button"

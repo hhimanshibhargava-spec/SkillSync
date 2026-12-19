@@ -39,9 +39,19 @@ function buildCardOrbit(width, height) {
   return { width, height, path, length };
 }
 
-export default function Hero({ onFindTeam, onCreateTeam }) {
+export default function Hero({ onFindTeam, onCreateTeam, featuredTeam = null }) {
   const cardWrapRef = useRef(null);
   const [orbit, setOrbit] = useState(null);
+
+  const previewTitle = featuredTeam
+    ? `${featuredTeam.name} · ${featuredTeam.hackathon.split('·')[0].trim()}`
+    : 'PulseGrid AI · HackMIT';
+  const previewCapacity = featuredTeam
+    ? `${featuredTeam.membersCount}/${featuredTeam.maxMembers} members`
+    : '3/6 members';
+  const previewMatchScore = featuredTeam?.matchScore ?? 96;
+  const previewOpenRole = featuredTeam?.neededRoles?.[0] || 'Frontend Developer';
+  const previewOpenSkills = featuredTeam?.skills?.slice(0, 2).join(' & ') || 'React & TypeScript';
 
   useEffect(() => {
     const element = cardWrapRef.current;
@@ -179,16 +189,19 @@ export default function Hero({ onFindTeam, onCreateTeam }) {
                   <div className="preview-label-row">
                     <span className="preview-status-dot" aria-hidden="true" />
                     <p className="preview-label">
-                      Recommended Squad · 3/6 members
+                      Recommended Squad · {previewCapacity}
                     </p>
                   </div>
-                  <h2 className="preview-team-name">PulseGrid AI · HackMIT</h2>
+                  <h2 className="preview-team-name">{previewTitle}</h2>
                 </div>
-                <span className="match-pill">96% Skill Match</span>
+                <span className="match-pill">{previewMatchScore}% Skill Match</span>
               </div>
 
               <div className="preview-compatibility-bar" aria-hidden="true">
-                <span className="compatibility-fill" />
+                <span
+                  className="compatibility-fill"
+                  style={{ width: `${Math.min(100, Math.max(0, previewMatchScore))}%` }}
+                />
               </div>
 
               <div className="preview-members">
@@ -219,10 +232,10 @@ export default function Hero({ onFindTeam, onCreateTeam }) {
                 <div className="preview-open-slot">
                   <div>
                     <p className="open-slot-title">
-                      Open Role: Frontend Developer
+                      Open Role: {previewOpenRole}
                     </p>
                     <p className="open-slot-sub">
-                      Looking for React &amp; TypeScript
+                      Looking for {previewOpenSkills}
                     </p>
                   </div>
                   <button

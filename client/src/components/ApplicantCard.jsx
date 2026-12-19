@@ -72,7 +72,7 @@ export default function ApplicantCard({
             #{rank}
           </span>
           <span className={`applicant-avatar tone-${applicant.tone || 'steel'}`}>
-            {applicant.initials || applicant.name.slice(0, 2).toUpperCase()}
+            {applicant.initials || applicant.name?.slice(0, 2).toUpperCase() || '?'}
           </span>
           <div>
             <div className="applicant-name-row">
@@ -87,9 +87,9 @@ export default function ApplicantCard({
             <div className="applicant-sub-row">
               <span className="applicant-role-tag">{applicant.appliedRole}</span>
               <span
-                className={`experience-pill level-${applicant.experienceLevel.toLowerCase()}`}
+                className={`experience-pill level-${(applicant.experienceLevel || 'intermediate').toLowerCase()}`}
               >
-                {applicant.experienceLevel}
+                {applicant.experienceLevel || 'Intermediate'}
               </span>
               {beginnerFriendly && (
                 <span className="beginner-friendly-pill">
@@ -120,7 +120,8 @@ export default function ApplicantCard({
       {showBreakdown && (
         <div className="score-breakdown-panel">
           {Object.values(breakdown).map((item) => {
-            const pct = Math.round((item.score / item.max) * 100);
+            const pct =
+              item.max > 0 ? Math.round((item.score / item.max) * 100) : 0;
             return (
               <div key={item.label} className="breakdown-row">
                 <span className="breakdown-name">{item.label}</span>

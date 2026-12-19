@@ -260,19 +260,7 @@ function App() {
       />
 
       <main className="app-main">
-        {activeView === 'home' ? (
-          <>
-            <Hero
-              onFindTeam={() => handleNavigate('find-teams')}
-              onCreateTeam={() => setShowCreateModal(true)}
-            />
-            <HowItWorks onStepAction={handleStepAction} />
-            <Features
-              onFindTeam={() => handleNavigate('find-teams')}
-              onCreateTeam={() => setShowCreateModal(true)}
-            />
-          </>
-        ) : activeView === 'team-dashboard' ? (
+        {activeView === 'team-dashboard' ? (
           <TeamLeaderDashboard
             teams={teams}
             applications={applications}
@@ -285,7 +273,7 @@ function App() {
             onBackHome={() => handleNavigate('home')}
             onOpenFindTeams={() => handleNavigate('find-teams')}
           />
-        ) : (
+        ) : activeView === 'find-teams' ? (
           <FindTeamsView
             teams={teams}
             joinedTeamIds={joinedTeamIds}
@@ -295,6 +283,19 @@ function App() {
             onOpenCreateTeam={() => setShowCreateModal(true)}
             onBackHome={() => handleNavigate('home')}
           />
+        ) : (
+          <>
+            <Hero
+              featuredTeam={teams.find((t) => t.id === 'team-1') ?? teams[0] ?? null}
+              onFindTeam={() => handleNavigate('find-teams')}
+              onCreateTeam={() => setShowCreateModal(true)}
+            />
+            <HowItWorks onStepAction={handleStepAction} />
+            <Features
+              onFindTeam={() => handleNavigate('find-teams')}
+              onCreateTeam={() => setShowCreateModal(true)}
+            />
+          </>
         )}
       </main>
 
